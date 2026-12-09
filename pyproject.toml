@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mbll-solver"
+version = "0.1.0"
+description = "Magnetic Bloch Landau levels for periodic continuum Hamiltonians"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = ["numpy>=1.24", "scipy>=1.10", "matplotlib>=3.7", "threadpoolctl>=3", "tomlkit>=0.12", "filelock>=3"]
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[project.scripts]
+mbll = "mbll.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

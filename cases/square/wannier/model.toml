@@ -1,0 +1,12 @@
+name = "square_wannier"
+n_k = 41
+band_path = """
+Gamma 0.0 0.0
+X 0.5 0.0
+M 0.5 0.5
+Gamma 0.0 0.0
+"""
+
+[wannier90]
+tag = "wannier"
+hopping_tolerance = 1e-12

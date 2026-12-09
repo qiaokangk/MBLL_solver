@@ -1,0 +1,67 @@
+"""Public command-line interface."""
+
+import argparse
+import json
+from dataclasses import replace
+from pathlib import Path
+from filelock import FileLock, Timeout
+from threadpoolctl import threadpool_limits
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog='mbll')
+    commands = parser.add_subparsers(dest='command', required=True)
+    descriptions = {
+        'run': 'Compute continuum bands, spectra and enabled single-case figures',
+        'check': 'Validate the input and print fluxes, basis sizes and meshes',
+        'compare': 'Compute the continuum and matched Wannier–Peierls levels',
+        'weak': 'Compute the isolated-subspace weak-field expansion and finite-field benchmarks',
+        'triangular': 'Compute the four triangular tight-binding examples of Fig. 6',
+    }
+    for name, description in descriptions.items():
+        sub = commands.add_parser(name, help=description)
+        sub.add_argument('input', type=Path, help='Path to the case TOML')
+        if name != 'check':
+            sub.add_argument(
+                '--out', type=Path, help='Output directory (default: CASE/out/INPUT_STEM)'
+            )
+        if name in ('run', 'compare'):
+            sub.add_argument(
+                '--recompute', action='store_true', help='Ignore existing numerical checkpoints'
+            )
+    args = parser.parse_args(argv)
+    path = args.input.resolve()
+    from .config import load_config
+    from .workflow import plan, run
+
+    try:
+        if args.command == 'check':
+            print(json.dumps(plan(load_config(path)), indent=2))
+            return
+        output = (args.out or path.parent / 'out' / path.stem).resolve()
+        output.mkdir(parents=True, exist_ok=True)
+        with FileLock(output / '.mbll.lock', timeout=0):
+            if args.command == 'weak':
+                from .weak_field import run_weak
+
+                run_weak(path, output)
+            elif args.command == 'triangular':
+                from .triangular import run_triangular
+
+                run_triangular(path, output)
+            else:
+                config = load_config(path)
+                if args.command == 'compare' and config.comparison is None:
+                    raise ValueError('Enable [comparison] and supply at least one Wannier model')
+                config = replace(config, input_path=output / path.name)
+                run(config, recompute=args.recompute)
+                if args.command == 'compare':
+                    from .compare import compare
+
+                    with threadpool_limits(limits=config.solver.threads or None):
+                        compare(config)
+        print(output)
+    except Timeout:
+        parser.exit(1, f'Another calculation is writing to {output}\n')
+    except (ValueError, OSError, ArithmeticError) as error:
+        parser.exit(1, f'mbll: {error}\n')

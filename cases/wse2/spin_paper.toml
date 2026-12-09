@@ -1,0 +1,8 @@
+# Spin-resolved appendix calculation. The parent input sets all orbital parameters.
+case_input = "paper.toml"   # Relative to this file.
+demo = false   # Use a short signed grid or the production orbital scan.
+coupled_spin = false   # Both SnSe2 spins are in the same four-component Hamiltonian.
+g_s = 2.0   # Parent spin g factor.
+orbital_z_up = 4.81   # Scalar parent orbital moment in the +K spin-up sector. SnSe2 uses zero.
+valleys_per_spin = 1   # TBG has two degenerate valleys per spin.
+window_eV = [-0.05, 0.03]   # Display and common-gap window in eV.

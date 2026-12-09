@@ -1,0 +1,16 @@
+case_input = "quick.toml"  # Continuum input relative to this file.
+projection = "graphene"  # scalar, valence, kramers_pair or graphene for the corresponding case builder.
+centers = [[0, 0], [0, 0], [0, 0], [0.3333333333333333, 0.3333333333333333], [0.3333333333333333, 0.3333333333333333], [-0.3333333333333333, -0.3333333333333333], [-0.3333333333333333, -0.3333333333333333], [-0.5, 0.5], [0, -0.5], [0.5, 0]]  # Trial sites in fractional primitive-cell coordinates.
+mesh = 9  # Odd primitive Bloch mesh, points on each axis.
+plane_wave_cutoff = 4.5  # Plane-wave radius in shortest reciprocal-vector units.
+hopping_cutoff_a = 3.0  # Straight-bond cutoff in units of |a1|.
+width_a = 0.17  # Gaussian amplitude width in units of |a1|.
+frozen_eV = 0.165  # Frozen central window in eV.
+smooth_iterations = 6  # Neighbor smoothing iterations.
+disentangle_iterations = 4  # Signed remote-sector continuation iterations.
+clover_cutoff = 5.5  # Clover layer-centered radius in G_min.
+clover_mesh = 9  # Odd shifted C3-symmetric clover grid (multiple of three).
+clover_radius = 3.0  # Clover hopping radius in |a1|.
+clover_iterations = 30  # Maximum constrained minimization iterations.
+edge_width_eV = 0.06  # Ten-band remote selection scale in eV.
+refit_width_eV = 0.002  # Ten-band spectral filter width in eV.

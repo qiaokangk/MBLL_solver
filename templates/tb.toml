@@ -1,0 +1,19 @@
+# Manual single-orbital square model. Hopping and position data can also be
+# loaded from Wannier90 by using the alternative [wannier90] table below.
+name = "square_manual"  # Required ASCII name, letters, digits, hyphen or underscore.
+a1 = [10.0, 0.0]        # Required manual primitive vector, Å.
+a2 = [0.0, 10.0]        # Required manual primitive vector, positive oriented area.
+tau = [[0.0, 0.0]]      # Required fractional orbital centers, preserving their home-cell images.
+# j alpha1 alpha2 ell1 ell2 Re Im. Zero-based orbital indices, integer displacements, eV.
+# Include each reverse hopping with its complex conjugate amplitude.
+hopping = '''
+0 0 0 1 0 -0.1 0
+1 0 0 -1 0 -0.1 0
+2 0 0 0 1 -0.1 0
+3 0 0 0 -1 -0.1 0
+'''
+# [wannier90]                # With this table, omit a1, a2, tau and hopping.
+# tag = "wannier"            # Required seed. Reads tag_tb.dat and optional tag_wsvec.dat.
+# hopping_tolerance = 1e-12   # Magnitudes up to this threshold are discarded, eV. Default 1e-12.
+# Legacy model descriptors can contain band_path, n_k and [hofstadter].
+# mbll compare takes its flux and momentum sampling from the continuum input.

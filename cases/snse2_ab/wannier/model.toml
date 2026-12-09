@@ -1,0 +1,12 @@
+name = "SnSe2_S37b_2band"
+n_k = 101
+band_path = """
+Gamma 0 0
+M 0.5 0
+K 0.3333333333333333 0.3333333333333333
+M' 0 0.5
+Gamma 0 0
+"""
+[wannier90]
+tag = "wannier"
+hopping_tolerance = 1e-12

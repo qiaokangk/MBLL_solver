@@ -1,0 +1,199 @@
+# MBLL continuum input. A commented value illustrates an optional or mutually exclusive setting.
+name = "Square scalar potential"  # String. Default is the case directory name.
+flavors = 1  # Internal components per coupled block. Default 1.
+model_file = "model.dat"  # External sparse model. Path relative to this input. Omit for an inline model.
+# external_flavors = 1  # Optional channel count. Inferred from a model file, otherwise defaults to 1.
+
+[lattice]
+a1_A = [10.0, 0.0]  # Required first right-handed Cartesian primitive vector, Angstrom.
+a2_A = [0.0, 10.0]  # Required second Cartesian primitive vector, Angstrom.
+
+# Alternative inline model, exclusive with model_file. Vectors use Angstrom and eV.
+# [kinetic]
+# type = "quadratic"            # quadratic (default) or polynomial
+# frame = "cartesian"           # cartesian (default) or perp_parallel with parallel along a2
+# coefficient_eV_A2 = 0.5      # isotropic quadratic only, positive, default 0.5
+# offset_eV = 0.0              # quadratic only, default 0
+# k0_inv_A = [0.0,0.0]         # one center or [row][column][axis], default zero
+# k0_fractional = [0.0,0.0]    # alternative chemical reciprocal fractions
+# momentum_offset_inv_A = [0,0] # alternative spelling of k0_inv_A, quadratic only
+# ordering = "weyl"            # polynomial only, weyl (default) or ordered
+# [[kinetic.terms]]            # one per monomial for a polynomial
+# powers = [2,0]               # nonnegative Weyl powers, exclusive with word
+# word = "xy"                  # ordered only, rightmost operator acts first, "" is identity
+# real = 1.0                   # scalar times identity or matrix, eV Angstrom^degree
+# imag = 0.0                   # require real or imag; omitted part is zero
+# [potential]
+# constant_eV = 0.0            # optional real scalar/matrix for G=0; default no potential
+# [[potential.fourier]]
+# g = [1,0]                    # required integer coefficients of b1,b2
+# real_eV = -0.1               # scalar or matrix, need real_eV or imag_eV
+# imag_eV = 0.0                # omitted real/imag part is zero
+# add_conjugate = true         # default false; only for G != 0; explicitly supply partners otherwise
+# [[external_flavor]]          # repeat in block order; model_file supports label/color metadata
+# label = "Valley 1"           # default Flavor 1, Flavor 2, ...
+# color = "black"              # any Matplotlib color, default black
+# Inline independent blocks put kinetic and potential under each external_flavor.
+# Use [external_flavor.kinetic], [[external_flavor.kinetic.terms]],
+# [external_flavor.potential] and [[external_flavor.potential.fourier]] with the same keys above.
+
+
+[basis]
+mode = "scaled"  # scaled (default) or energy_window. Nonzero flux only.
+n_levels = 48  # Minimum oscillator count per component. Default 200 in scaled mode, 8 in energy_window.
+flux_scale = 48.0  # Scaled only. Default n_levels/3. N = max(n_levels, ceil(flux_scale*q/abs(p))).
+# E_min_eV = -0.2  # Kinetic window, eV. Omit for a lower-bounded kinetic operator.
+# E_max_eV = 0.2  # Kinetic window, eV. Omit for an upper-bounded kinetic operator. At least one bound required.
+# padding_eV = 0.0  # Energy-window mode only. Extra kinetic buffer on each finite side, default 0 eV.
+# energy_tolerance_eV = 1e-8  # Window mode. Maximum nested-basis kinetic energy change, default 1e-8 eV.
+# tail_weight = 1e-8  # Window mode. Maximum projected norm squared outside the coarse basis, default 1e-8.
+# max_probe_levels = 1024  # Window mode. Maximum common oscillator count in kinetic probes, default 1024.
+
+[basis.boundary_filter]
+enabled = false  # Default false. Enable explicit boundary matching. Energy-window mode already retains identifiable chiral offsets.
+# method = "analytic"  # analytic (default) or probe. Calibrate separately for each sign of B.
+# energy_window_eV = [-0.2,0.2]  # Probe only, required closed test window in eV.
+# probe_levels = 32  # Probe only, required initial oscillator count.
+# boundary_levels = 4  # Probe only, required number of terminal oscillators.
+# max_boundary_weight = 0.01  # Probe only, required maximum edge weight between 0 and 1.
+
+[solver]
+threads = 0  # BLAS threads. Default 0 uses library settings.
+max_dimension = 10000  # Maximum Hamiltonian dimension per block. Default 10000.
+
+[plot]
+enabled = true  # Default true. Produce single-case PNG and PDF figures.
+dpi = 1000  # Raster layer and PNG resolution, default 600 dpi.
+
+[zero_field_band]
+enabled = true  # Default false. Enable this task or subtask.
+cutoff = 6.0  # PW disk radius in shortest reciprocal length, default 6.
+# Required multiline label k1 k2. Zero field uses (b1,b2), magnetic uses (b1/q,b2/q).
+k_path = '''
+Gamma 0.0 0.0
+X 0.5 0.0
+M 0.5 0.5
+Gamma 0.0 0.0
+'''
+n_k = 41  # Points per segment including both endpoints, default 60.
+n_bands = "all"  # Lowest band count or "all". Default 8.
+plot_energy_window_eV = [-0.16763921328000003, 0.28193867688]  # Optional plot limits in eV. Default autoscale.
+
+[band]
+enabled = true  # Default false. Enable this task or subtask.
+p = 1  # Required signed numerator.
+q = 3  # Required positive denominator. p/q must be reduced.
+# zero_field_cutoff = 6.0  # Only p=0. PW disk radius in G_min, default 6.
+# Required multiline label k1 k2. Zero field uses (b1,b2), magnetic uses (b1/q,b2/q).
+k_path = '''
+Gamma 0.0 0.0
+X 0.5 0.0
+M 0.5 0.5
+Gamma 0.0 0.0
+'''
+n_k = 41  # Points per segment including both endpoints, default 60.
+n_bands = "all"  # Lowest band count or "all". Default 8.
+plot_energy_window_eV = [-0.16763921328000003, 0.28193867688]  # Optional plot limits in eV. Default autoscale.
+
+[band.convergence]
+enabled = false  # Default false. Enable this task or subtask.
+# n_levels = [96,144]  # Required larger common counts. Requires nonzero p and integer n_bands.
+
+[spectrum]
+enabled = true  # Default false. Enable this task or subtask.
+flux_mode = "legacy"  # legacy or complete for intervals (default legacy), explicit for fluxes (inferred).
+# fluxes = [[0,1],[1,3]]  # Explicit only. Sorted unique reduced signed pairs. Omit interval fields.
+flux_min = 0.0  # Required interval lower endpoint, decimal or exact fraction string.
+flux_max = 1.0  # Required inclusive upper endpoint. Example "1/3".
+q_max = 100  # Required maximum positive denominator.
+include_zero = true  # Interval only. Default true includes 0/1 when in range.
+max_flux_step = 0.0025  # Legacy or explicit only. Optional cost-based thinning, default off.
+k_mesh = [24, 24]  # Default [4,4]. Gamma-centered q=1 reference mesh; each axis scales as ceil(K/q).
+k_mesh_min = [1, 1]  # Minimum actual counts, default [1,1].
+zero_field_cutoff = 6.0  # PW disk radius in G_min at zero flux, default 6.
+# n_bands = "all"  # Lowest fixed count or "all" (default all). Exclusive with bands_per_cell.
+bands_per_cell = 1  # Lowest q times this integer, clipped to available dimension. Exclusive with n_bands.
+# energy_window_eV = [-0.2,0.2]  # Optional gap/report window, eV. Ranks and point energies remain available.
+plot_energy_window_eV = [-0.16763921328000003, 0.28193867688]  # Default energy_window_eV if supplied, otherwise autoscale.
+
+# [[spectrum.mesh_override]]  # Optional exact mesh at one selected flux. Default none.
+# p = 1  # Reduced signed numerator.
+# q = 3  # Positive denominator.
+# shape = [24, 24]  # Actual mesh along b1/q and b2/q, independent of the q=1 reference.
+
+[spectrum.ranges]
+enabled = true  # Default false. Enable this task or subtask.
+
+[spectrum.wannier]
+enabled = true  # Default false. Enable this task or subtask.
+density_reference = "bottom"  # bottom (default), top, or neutrality. Top plots hole filling.
+gap_threshold_eV = 0.002  # Legacy nonnegative width field. All positive gaps are retained. Default 0 eV.
+
+[spectrum.wannier.density_plot]
+enabled = true  # Default false. Enable this task or subtask.
+spread = [0.005, 0.005]  # Gaussian sigma / plotted axis span, default [0.005,0.005].
+# grid_size = [600,600]  # Flux and filling bins, default [600,600].
+
+[spectrum.gap_chern]
+enabled = true  # Default false. Enable this task or subtask.
+# density_reference = "bottom"  # bottom, top, neutrality. Defaults to Wannier reference or bottom.
+max_abs_chern = 5  # Displayed Chern color range, default 5.
+fill_alpha = 0.4  # Opacity 0 to 1, default 0.65.
+# cutoff_pixels = 1.0  # Minimum displayed gap height in pixels, default 1.
+# gap_threshold_eV = 0.0  # Legacy width field. Positive gaps retained.
+fill_unassigned = false  # Legacy boolean, unassigned gaps have no color. Default false.
+
+[spectrum.dos]
+enabled = false  # Default false. Enable this task or subtask.
+eta_eV = 0.008  # Required Gaussian HWHM, positive eV.
+energy_step_eV = 0.00025  # Energy spacing, default eta_eV/16.
+energy_window_eV = [-0.25, 0.38]  # Optional output energy bounds, default covers spectral tails.
+
+[spectrum.dos.perturbation]
+enabled = false  # Default false. Enable this task or subtask.
+order = 4  # Positive recursion order, default 4. Requires one isolated lowest band per cell.
+cutoff = 6.0  # PW disk radius in G_min, defaults to spectrum.zero_field_cutoff or 6.
+k_mesh = [48, 48]  # Default spectrum.k_mesh with minimum 2 on each axis.
+integration_mesh = [384, 384]  # Integration counts >= k_mesh, default k_mesh.
+workers = 5  # Worker count, default 1.
+
+[density]
+enabled = false  # Default false. Enable this task or subtask.
+# p = 1  # Required signed numerator.
+# q = 3  # Required positive denominator, reduced flux.
+# filling = 1.0  # Required electrons per chemical cell.
+# k_mesh = [4,4]  # Actual magnetic mesh, default [4,4].
+# grid_size = [64,64]  # Midpoint real-space grid, default [64,64].
+# zero_field_cutoff = 6.0  # At p=0 only, PW radius in G_min, default 6.
+# plot_x_window_A = [-10,10]  # Optional Cartesian plot limits, Angstrom.
+# plot_y_window_A = [-10,10]  # Optional Cartesian plot limits, Angstrom.
+
+[density.perturbation]
+enabled = false  # Default false. Enable this task or subtask.
+# order = 2  # Fixed integer filling at an isolated gap with zero total Chern number. Default order 2.
+# k_mesh = [24,24]  # Primitive BZ quadrature, default [24,24].
+# cutoff = 4.0  # PW radius in G_min, default 4.
+# filling_tolerance = 1e-6  # Maximum induced charge per cell at specified flux, default 1e-6.
+
+[dos]
+enabled = false  # Default false. Enable this task or subtask.
+# p = 1  # Required signed flux numerator.
+# q = 3  # Required reduced positive denominator.
+# order = 4  # Nonnegative expansion order, default 4.
+# cutoff = 4.0  # PW radius in G_min, default 4.
+# k_mesh = [24,24]  # Primitive-BZ quadrature, each >=2, default [24,24].
+# integration_mesh = [24,24]  # Integration counts >= k_mesh, default k_mesh.
+# eta_eV = 0.01  # Required positive HWHM, eV.
+# energy_step_eV = 0.000625  # Energy spacing, default eta_eV/16.
+# kernels = ["lorentzian"]  # lorentzian (default) and/or gaussian, unique list.
+
+[lattice_plot]
+enabled = false  # Default false. Enable this task or subtask.
+# p = 1  # Signed numerator, default 1.
+# q = 1  # Reduced positive denominator, default 1.
+
+[comparison]
+enabled = true  # Default false. Enable this task or subtask.
+models = ["wannier/model.toml"]  # Required TB model paths relative to input. Read by the compare command.
+reference = "bottom"  # bottom (default), top or neutrality. Applies to both models.
+bands_per_cell = 1  # Required. Match this many bands per primitive cell (q times as many at p/q).

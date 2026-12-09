@@ -1,0 +1,36 @@
+# Required continuum TOML, relative to this file. Supplies the model, lattice and solver.
+case_input = "paper.toml"
+# bottom (default), top or neutrality, defining the zero-field ranks.
+reference = "top"
+# Positive zero-field rank count, default 1.
+bands_per_cell = 2
+# Integer C of the selected group, default 0. Finite-field rank count = q*bands_per_cell + p*C.
+chern = 2
+# Energy response sign: +1 electrons or -1 for the valence-hole convention, default +1.
+electron_sign = -1
+# Use symmetry under field reversal in the finite-field energy fit. Default false.
+even_energy = false
+# Positive recursion order in signed dimensionless flux, default 2.
+order = 6
+# PW radius in G_min, default 6.
+cutoff = 6.0
+# Zero-field primitive BZ quadrature, default [24,24].
+k_mesh = [48, 48]
+# Midpoint density map in primitive fractional coordinates, default [32,32].
+grid_size = [32, 32]
+# Exact reduced pairs for direct MBLL maps. Default []. Nonzero only.
+density_fluxes = [[-1, 5], [-1, 6], [-1, 8], [-1, 10], [-1, 12], [-1, 16], [-1, 20], [-1, 24], [1, 24], [1, 20], [1, 16], [1, 12], [1, 10], [1, 8], [1, 6], [1, 5]]
+# Additional exact reduced pairs for direct MBLL energies. Default [].
+energy_fluxes = [[-2, 5], [-17, 43], [-9, 23], [-7, 18], [-5, 13], [-11, 29], [-3, 8], [-10, 27], [-7, 19], [-4, 11], [-9, 25], [-5, 14], [-6, 17], [-7, 20], [-8, 23], [-10, 29], [-17, 50], [-16, 49], [-10, 31], [-7, 22], [-6, 19], [-5, 16], [-4, 13], [-7, 23], [-3, 10], [-8, 27], [-5, 17], [-9, 31], [-2, 7], [-9, 32], [-5, 18], [-8, 29], [-3, 11], [-7, 26], [-4, 15], [-5, 19], [-7, 27], [-12, 47], [-1, 4], [-12, 49], [-6, 25], [-4, 17], [-3, 13], [-7, 31], [-2, 9], [-5, 23], [-3, 14], [-4, 19], [-5, 24], [-9, 44], [-1, 5], [-8, 41], [-4, 21], [-3, 16], [-5, 27], [-2, 11], [-5, 28], [-4, 23], [-6, 35], [-1, 6], [-6, 37], [-3, 19], [-2, 13], [-3, 20], [-5, 34], [-1, 7], [-4, 29], [-2, 15], [-4, 31], [-1, 8], [-3, 25], [-3, 26], [-1, 9], [-3, 28], [-3, 29], [-1, 10], [-2, 21], [-1, 11], [-2, 23], [-1, 12], [-2, 25], [-1, 13], [-2, 27], [-1, 14], [-1, 15], [-1, 16], [-1, 17], [-1, 18], [-1, 19], [-1, 20], [-1, 22], [-1, 24], [-1, 27], [-1, 30], [-1, 34], [-1, 40], [-1, 50], [-1, 60], [-1, 70], [-1, 80], [1, 80], [1, 70], [1, 60], [1, 50], [1, 40], [1, 34], [1, 30], [1, 27], [1, 24], [1, 22], [1, 20], [1, 19], [1, 18], [1, 17], [1, 16], [1, 15], [1, 14], [2, 27], [1, 13], [2, 25], [1, 12], [2, 23], [1, 11], [2, 21], [1, 10], [3, 29], [3, 28], [1, 9], [3, 26], [3, 25], [1, 8], [4, 31], [2, 15], [4, 29], [1, 7], [5, 34], [3, 20], [2, 13], [3, 19], [6, 37], [1, 6], [6, 35], [4, 23], [5, 28], [2, 11], [5, 27], [3, 16], [4, 21], [8, 41], [1, 5], [9, 44], [5, 24], [4, 19], [3, 14], [5, 23], [2, 9], [7, 31], [3, 13], [4, 17], [6, 25], [12, 49], [1, 4], [12, 47], [7, 27], [5, 19], [4, 15], [7, 26], [3, 11], [8, 29], [5, 18], [9, 32], [2, 7], [9, 31], [5, 17], [8, 27], [3, 10], [7, 23], [4, 13], [5, 16], [6, 19], [7, 22], [10, 31], [16, 49], [1, 3], [17, 50], [10, 29], [8, 23], [7, 20], [6, 17], [5, 14], [9, 25], [4, 11], [7, 19], [10, 27], [3, 8], [11, 29], [8, 21], [5, 13], [7, 18], [9, 23], [17, 43], [2, 5]]
+# q=1 reference magnetic mesh. Default is continuum spectrum.k_mesh or [4,4].
+reference_k_mesh = [24, 24]
+# Minimum actual MBLL mesh, default [1,1].
+reference_k_mesh_min = [2, 2]
+# Minimum oscillator count for scaled-basis reference. Default inherited from case_input.
+reference_n_levels = 36
+# Inverse-flux LL coefficient. Default inherited; omit for energy-window mode.
+reference_flux_scale = 36
+# Save figures, default true.
+plot = true
+# Plot resolution, default 160 dpi.
+dpi = 300
