@@ -1,6 +1,7 @@
 """Isolated-band-group weak-field expansion and direct MBLL benchmarks (Fig. 8)."""
 
 import tomllib
+from dataclasses import dataclass, replace
 from fractions import Fraction
 import numpy as np
 from scipy.linalg import eigh
@@ -18,7 +19,7 @@ from .perturbative_density import (
 from .plane_wave_basis import plane_wave_cutoff
 from .sampling import explicit_fluxes, magnetic_coordinates, magnetic_mesh, mesh_shape
 from .storage import save_npz, save_table
-from .validation import boolean, integer, int_pair, keys
+from .validation import boolean, integer, int_pair, keys, number
 from .wavefunctions import folded_occupied_density
 from .zero_field import PlaneWaveModel
 
@@ -140,48 +141,59 @@ def susceptibilities(energy, phi, sign):
     return diff, eff
 
 
-def magnetic_response(phis, energies, open_gap, sign, even):
-    """Small-field intercept and local cubic derivatives on the resolved branch."""
-    good = open_gap & np.isfinite(energies)
+@dataclass(frozen=True)
+class ResponseFit:
+    max_abs_flux: float
+    degree: int
+    half_span: float
+    min_points: int
+
+    @classmethod
+    def read(cls, table):
+        keys(table, ('max_abs_flux', 'degree', 'half_span', 'min_points'), 'response')
+        return cls(
+            number(table.get('max_abs_flux', 0.08), 'response.max_abs_flux', positive=True),
+            integer(table.get('degree', 3), 'response.degree', 1),
+            number(table.get('half_span', 0.022), 'response.half_span', positive=True),
+            integer(table.get('min_points', 7), 'response.min_points', 4),
+        )
+
+
+def magnetic_response(phis, energies, open_gap, sign, even, settings):
+    """Fit the zero-field energy and differentiate only the sampled, gapped branch."""
+    good = open_gap & np.isfinite(energies) & (phis != 0)
     x, y = phis[good], energies[good]
+    within = abs(x) <= settings.max_abs_flux
+    fit_x, fit_y = x[within], y[within]
     if even:
-        # Pair the two polarities before fitting a time-reversal-symmetric branch.
-        unique = np.unique(abs(x))
-        y = np.array([y[abs(x) == v].mean() for v in unique])
-        x = unique
-    coeff = np.full(4, np.nan)
+        radii = np.unique(abs(fit_x))
+        fit_y = np.array([fit_y[abs(fit_x) == r].mean() for r in radii])
+        fit_x = radii**2
+    step = 2 if even else 1
+    coeff = np.full(max(4, step * settings.degree + 1), np.nan)
+    if len(fit_x) > settings.degree:
+        # Remove a constant first to retain precision when the magnetic correction is tiny.
+        baseline = fit_y.mean()
+        fit = np.polynomial.Polynomial.fit(fit_x, fit_y - baseline, settings.degree).convert().coef
+        fit[0] += baseline
+        coeff[:] = 0.0
+        coeff[np.arange(len(fit)) * step] = fit
     local = np.full_like(phis, np.nan)
     secant = np.full_like(phis, np.nan)
-    if len(x) < 4:
-        return coeff, local, secant
-    order = np.argsort(abs(x))
-    subset = order[abs(x[order]) <= 0.08]
-    if len(subset) < 4:
-        subset = order[:4]
-    degree = 3 if even else min(6, len(subset) - 1)
-    fit = (
-        np.polynomial.Polynomial.fit(x[subset] ** 2 if even else x[subset], y[subset], degree)
-        .convert()
-        .coef
-    )
-    if even:
-        coeff[[0, 2]] = fit[:2]
-        coeff[[1, 3]] = 0
-    else:
-        coeff[:] = fit[:4]
-    xx, yy = (np.r_[-x[::-1], x], np.r_[y[::-1], y]) if even else (x, y)
-    for j, t in enumerate(phis):
-        if not good[j]:
-            continue
-        near = np.flatnonzero(abs(xx - t) <= 0.022)
-        if len(near) < 7:
-            near = np.argsort(abs(xx - t))[:7]
-        if len(near) >= 4 and np.ptp(xx[near]) >= 0.012:
-            fit = np.polynomial.Polynomial.fit(xx[near] - t, yy[near], 3).convert()
-            local[j] = -2 * sign * fit.coef[2]
-        opposite = np.flatnonzero(np.isclose(xx, -t, atol=1e-14, rtol=0))
-        if len(opposite) and t:
-            secant[j] = -sign * (energies[j] + yy[opposite[0]] - 2 * coeff[0]) / t**2
+    for j in np.flatnonzero(good):
+        t = phis[j]
+        dist = abs(x - t)
+        near = np.flatnonzero(dist <= settings.half_span)
+        if len(near) < settings.min_points:
+            near = np.argsort(dist)[: settings.min_points]
+        if len(near) >= 4 and np.ptp(x[near]) >= 0.012:
+            shifted = y[near] - y[near].mean()
+            curve = np.polynomial.Polynomial.fit(x[near] - t, shifted, 3).convert()
+            local[j] = -2 * sign * curve.coef[2]
+        opposite = np.flatnonzero(np.isclose(x, -t, atol=1e-14, rtol=0))
+        if len(opposite) or even:
+            partner = y[opposite[0]] if len(opposite) else energies[j]
+            secant[j] = -sign * ((energies[j] - coeff[0]) + (partner - coeff[0])) / t**2
     return coeff, local, secant
 
 
@@ -209,6 +221,7 @@ def run_weak(path, out):
             'reference_k_mesh_min',
             'reference_flux_scale',
             'reference_n_levels',
+            'response',
             'plot',
             'dpi',
         ),
@@ -226,6 +239,7 @@ def run_weak(path, out):
     if sign not in (-1, 1):
         raise ValueError('electron_sign must be +1 or -1')
     even = boolean(cfg.get('even_energy', False), 'even_energy')
+    response = ResponseFit.read(cfg.get('response', {}))
     shape = int_pair(cfg.get('grid_size', [32, 32]), 'grid_size', 2)
     order = integer(cfg.get('order', 2), 'order', 1)
     mesh = int_pair(cfg.get('k_mesh', [24, 24]), 'k_mesh', 1)
@@ -243,8 +257,6 @@ def run_weak(path, out):
         1,
     )
     m = int_pair(cfg.get('reference_k_mesh_min', [1, 1]), 'reference_k_mesh_min', 1)
-    from dataclasses import replace
-    from .validation import number
 
     basis = replace(config.basis, boundary_plans={}, selected_levels={}, probe_results={})
     if 'reference_flux_scale' in cfg or 'reference_n_levels' in cfg:
@@ -284,7 +296,7 @@ def run_weak(path, out):
     phis = np.array([p / q for p, q in pairs])
     u = np.asarray(energies)
     gap = np.asarray(gaps)
-    fit, exact_diff, exact_eff = magnetic_response(phis, u, gap > 0, sign, even)
+    fit, exact_diff, exact_eff = magnetic_response(phis, u, gap > 0, sign, even, response)
     # eV * Angstrom^2 / Phi0^2 -> SI nA/T; use the exact h/e in Wb.
     factor = (
         1.602176634e-19 * coeff['area_A2'] * 1e-20 / (6.62607015e-34 / 1.602176634e-19) ** 2 * 1e9
@@ -308,6 +320,11 @@ def run_weak(path, out):
         chi_unit='eV S0/Phi0^2',
         chi_to_nA_T=factor,
         energy_fit_eV=fit,
+        fit_degree=response.degree,
+        fit_even_energy=even,
+        fit_max_abs_flux=response.max_abs_flux,
+        derivative_half_span=response.half_span,
+        derivative_min_points=response.min_points,
     )
     save_table(
         out / 'coefficients.dat',

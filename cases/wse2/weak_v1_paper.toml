@@ -34,3 +34,9 @@ reference_flux_scale = 36
 plot = true
 # Plot resolution, default 160 dpi.
 dpi = 300
+
+[response]
+max_abs_flux = 0.03333333333333333  # Fit window 0 < |p/q| <= this value, in h/e per cell. Default 0.08.
+degree = 4  # Positive polynomial degree in phi^2 for even_energy, otherwise phi. Default 3.
+half_span = 0.032  # Local cubic differential fit half-width in flux per cell. Default 0.022.
+min_points = 9  # Use nearest points if the local window contains fewer. At least 4. Default 7.

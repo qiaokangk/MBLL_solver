@@ -16,7 +16,7 @@ python tools/validate_weak.py square triangular mote2/v1 snse2_aa
 python tools/validate_weak.py square --order 6 --finite --out out/weak_sixth
 ```
 
-The 13 tests include a signed end-to-end scan with zero-field routing, a reload from the saved input in another working directory, a Wannier comparison replayed from a snapshot with nested relative paths, and an exact check of the ordered flux lists in all nine paper profiles. The tests also cover a narrow kinetic window containing only the 37th excited oscillator, opposite curvatures, signed Dirac truncations, anisotropic kinetic mixing, translated-cell magnetic phases and the two TBG rank selections.
+The 21 tests include a signed end-to-end scan with zero-field routing, a reload from the saved input in another working directory, a Wannier comparison replayed from a snapshot with nested relative paths, and an exact check of the ordered flux lists in all nine paper profiles. The tests also cover a narrow kinetic window containing only the 37th excited oscillator, opposite curvatures, signed Dirac truncations, anisotropic kinetic mixing, translated-cell magnetic phases and the two TBG rank selections and the eight Appendix C.5 energy fits.
 
 ## Representative magnetic energies
 
@@ -55,8 +55,8 @@ In TBG the positive-field counts are (92,93,92,93) and reverse within each layer
 
 ```sh
 mbll triangular cases/anisotropic_triangular/paper.toml
-python tools/valleys.py cases/snse2_aa/paper.toml --symmetry c3 --map-size 48 --map-cutoff 4.5
-python tools/valleys.py cases/snse2_ab/paper.toml --symmetry c3 --map-size 48 --map-cutoff 4.5
+python tools/valleys.py cases/snse2_aa/paper.toml --symmetry c3 --map-size 48 --map-cutoff 4.5 --saddle-fractions 0.0001 0.6526
+python tools/valleys.py cases/snse2_ab/paper.toml --symmetry c3 --map-size 48 --map-cutoff 4.5 --saddle-fractions 0.29065 0.29065
 ```
 
 All four triangular TB models ran at all 249 paper flux points. Each produces 5,456 band ranges. The largest edge difference from the figure archive is 8.89 × 10⁻¹⁶ t. The gap fractions, integer labels and links agree at every field. Open-orbit bandwidth fractions are 0, 0, 0.320000 and 0.661157. Both SnSe₂ 48 × 48 continuum maps agree point by point with the archived four bands. The velocity ratios are 4.33887586 (AA) and 1.51322621 (AB). The three-valley paths use a separate 6 G_min cutoff. The maximum path-energy difference is 9.52 × 10⁻¹⁵ eV.
@@ -64,6 +64,8 @@ All four triangular TB models ran at all 249 paper flux points. Each produces 5,
 On the archived perturbative meshes, the second-order energy coefficients for square, triangular, MoTe₂ V1 and AA-SnSe₂ are −0.000851749906, 0.033376423938, −0.004546585681 and 0.004595120358 eV per cell, respectively. The largest difference over orders 0–2 is 2.18 × 10⁻¹⁶ eV per cell. For square, every 32 × 32 density coefficient through order six and each energy coefficient agrees with the archive on the reference installation. The largest integrated-charge coefficient difference is 9.52 × 10⁻¹⁴.
 
 At φ=1/10 the square finite-field energy differs by 2.38 × 10⁻¹¹ eV per cell, and the RMS difference between direct density maps is 1.61 × 10⁻⁶ in S₀ρ. The computed map integrates to one electron per cell. Within this run the sixth-order density differs from direct MBLL by 9.76249 × 10⁻⁵ RMS. The weak-field archives specify perturbative quadratures, orders, group ranks and fluxes. They do not give the fine MBLL mesh and oscillator constant at each finite reference field. The public weak profiles explicitly set the continuum reference mesh and inverse-flux coefficient. [Weak-field method and provenance](provenance.md)
+
+The Appendix C.5 fits were also tested using the independent archived MBLL energy series. The even-energy fits use degree 3 in φ² through 1/30 for square, degree 2 through 1/46 for triangular, and degree 1 through 1/30 for both SnSe₂ stackings. The signed-field fits use degree 4 (V1) or 6 (V1–2) through |φ|=1/10 for MoTe₂, and degree 4 through |φ|=1/30 for both WSe₂ groups. The recomputed intercepts, linear and quadratic coefficients agree with the recorded values within 2 × 10⁻¹² eV plus a relative tolerance of 10⁻⁹. This check uses archived input energies and independently tests the extraction from them.
 
 ## Coverage of the runs
 

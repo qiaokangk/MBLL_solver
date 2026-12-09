@@ -80,7 +80,7 @@ def valence_chern(pw, n, out):
     print('C(V1,V2,V3,V1–3):', np.round(c, 6), 'largest plaquette (rad):', plaquette.max())
 
 
-def pair_map(pw, n, out, dpi):
+def pair_map(pw, n, out, dpi, saddle_fractions):
     axis = np.arange(n) / n
     uv = np.stack(np.meshgrid(axis, axis, indexing='ij'), axis=-1)
     e = np.array(
@@ -95,6 +95,8 @@ def pair_map(pw, n, out, dpi):
     ).reshape(2, -1)
     gradient = np.linalg.solve(pw.geometry.reciprocal.T, derivative)
     values = np.linalg.eigvalsh(gradient @ gradient.T / n**2)
+    fractions = np.asarray(saddle_fractions, dtype=float)
+    width = np.ptp(avg)
     save_npz(
         out / 'pair_map.npz',
         axis=axis,
@@ -103,13 +105,38 @@ def pair_map(pw, n, out, dpi):
         reciprocal=pw.geometry.reciprocal,
         cutoff=pw.cutoff,
         velocity_ratio=np.sqrt(values[1] / values[0]),
+        saddle_fractions=fractions,
+        saddle_contour_meV=1000 * (avg.min() + width * fractions),
     )
     fig, ax = _figure()
-    normalized = (avg - avg.min()) / np.ptp(avg)
-    image = ax.pcolormesh(axis, axis, normalized.T, shading='nearest', cmap='viridis')
-    ax.contour(
-        axis, axis, normalized.T, levels=[0.2, 0.4, 0.6, 0.8], colors='white', linewidths=0.5
+    normalized = np.pad((avg - avg.min()) / width, ((0, 1), (0, 1)), mode='wrap')
+    periodic_axis = np.arange(n + 1) / n
+    image = ax.pcolormesh(
+        periodic_axis, periodic_axis, normalized.T, shading='auto', cmap='viridis'
     )
+    ax.contour(
+        periodic_axis,
+        periodic_axis,
+        normalized.T,
+        levels=[0.2, 0.4, 0.6, 0.8],
+        colors='white',
+        linewidths=0.5,
+    )
+    if len(fractions):
+        for level, color, style in (
+            (fractions[1], '#bc3331', 'solid'),
+            (fractions[0], '#253d88', 'dashed'),
+        ):
+            ax.contour(
+                periodic_axis,
+                periodic_axis,
+                normalized.T,
+                levels=[level],
+                colors=color,
+                linestyles=style,
+                linewidths=1.1,
+            )
+    ax.set(xlim=(0, 1), ylim=(0, 1))
     fig.colorbar(image, ax=ax, label='Pair-averaged dispersion / bandwidth (from minimum)')
     ax.set(xlabel='k₁', ylabel='k₂', aspect='equal')
     fig.savefig(out / 'pair_map.png', dpi=dpi)
@@ -131,7 +158,19 @@ if __name__ == '__main__':
         help='Independent PW cutoff for the pair map, in G_min (default: path cutoff)',
     )
     parser.add_argument('--out', type=Path)
+    parser.add_argument(
+        '--saddle-fractions',
+        type=float,
+        nargs=2,
+        default=(),
+        metavar=('LOW', 'HIGH'),
+        help='Two contour energies as fractions of the pair-mean bandwidth from its minimum',
+    )
     args = parser.parse_args()
+    if args.saddle_fractions and not (
+        args.map_size and 0 <= args.saddle_fractions[0] <= args.saddle_fractions[1] <= 1
+    ):
+        parser.error('--saddle-fractions needs --map-size and 0 <= LOW <= HIGH <= 1')
     cfg = load_config(args.input.resolve())
     task = cfg.zero_field_band
     if task is None:
@@ -149,4 +188,4 @@ if __name__ == '__main__':
             map_model = (
                 pw if args.map_cutoff is None else PlaneWaveModel(cfg.model, args.map_cutoff)
             )
-            pair_map(map_model, args.map_size, out, cfg.plot.dpi)
+            pair_map(map_model, args.map_size, out, cfg.plot.dpi, args.saddle_fractions)
