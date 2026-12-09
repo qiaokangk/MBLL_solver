@@ -116,10 +116,28 @@ bands_per_cell = 2  # Lowest q times this integer, clipped to available dimensio
 # energy_window_eV = [-0.2,0.2]  # Optional gap/report window, eV. Ranks and point energies remain available.
 # plot_energy_window_eV = [-0.2,0.2]  # Default energy_window_eV if supplied, otherwise autoscale.
 
-[[spectrum.mesh_override]]  # Resolve both third-gap edges at (+/-1/6, -/+1/6).
-p = 1  # Reduced signed numerator.
-q = 3  # Positive denominator.
-shape = [18, 18]  # Actual mesh along b1/q and b2/q, independent of the q=1 reference.
+# Actual magnetic meshes along b1/q and b2/q. A row applies only to its reduced p/q.
+# Checks on finer meshes identify the low-denominator fields where scaling 27/q
+# alone misses sampled extrema. At 1/3 the third gap needs (+/-1/6, -/+1/6).
+mesh_override = [
+    { p = 1, q = 1, shape = [36, 36] },
+    { p = 1, q = 2, shape = [18, 18] },
+    { p = 1, q = 3, shape = [18, 18] },
+    { p = 1, q = 4, shape = [12, 12] },
+    { p = 3, q = 4, shape = [12, 12] },
+    { p = 1, q = 6, shape = [12, 12] },
+    { p = 5, q = 6, shape = [12, 12] },
+    { p = 1, q = 7, shape = [12, 12] },
+    { p = 2, q = 7, shape = [12, 12] },
+    { p = 3, q = 7, shape = [12, 12] },
+    { p = 4, q = 7, shape = [12, 12] },
+    { p = 5, q = 7, shape = [12, 12] },
+    { p = 6, q = 7, shape = [12, 12] },
+    { p = 1, q = 8, shape = [24, 24] },
+    { p = 3, q = 8, shape = [12, 12] },
+    { p = 5, q = 8, shape = [12, 12] },
+    { p = 7, q = 8, shape = [12, 12] },
+]
 
 [spectrum.ranges]
 enabled = true  # Default false. Enable this task or subtask.

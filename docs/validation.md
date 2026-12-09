@@ -40,6 +40,29 @@ The physical difference between methods is appreciable at some fields. At half f
 
 For honeycomb a 27 × 27 reference mesh gives an actual 9 × 9 mesh at q=3. It includes both K corners and gives a third gap of 0.3683726882 Eₐ. Sampling the folded extrema at ±(1/6,−1/6) gives 0.09140118640356 Eₐ on each of 18 × 18, 24 × 24 and 36 × 36 meshes. The revised archive gives 0.09140118640347 Eₐ. The full profile therefore specifies an actual 18 × 18 grid at 1/3. [Honeycomb settings](../cases/honeycomb/README.md)
 
+## Full flux scans
+
+A full run uses the model, flux list, oscillator cutoffs and magnetic meshes in the case's `paper.toml`. The comparison command computes the continuum spectrum and, when a compatible continuum run already exists in the same directory, reuses it.
+
+```sh
+mbll run cases/square/paper.toml
+mbll compare cases/square/paper.toml
+python tools/validate_honeycomb.py --low-q
+```
+
+The errors below compare freshly computed energies with each method's own archived energies at the same signed flux, magnetic momentum and absolute band rank. The continuum comparison includes every stored rank at those momenta. All four scalar calculations produced individual spectrum figures and Wannier comparisons.
+
+| Model | Fluxes | Continuum energies compared | Maximum continuum difference (eV) | Maximum Wannier–TB difference (eV) |
+|---|---:|---:|---:|---:|
+| Square | 513 | 29,202 | 2.73 × 10⁻¹⁴ | 0 |
+| Triangular | 513 | 53,464 | 2.99 × 10⁻¹⁴ | 1.39 × 10⁻¹⁷ |
+| Honeycomb | 513 | 53,052 | 3.06 × 10⁻¹⁴ | 3.33 × 10⁻¹⁶ |
+| Kagome | 513 | 160,392 | 3.31 × 10⁻¹⁴ | 9.99 × 10⁻¹⁶ |
+
+For honeycomb, 438 fluxes have exactly the archived momentum grid. At the other 75 fluxes the band-edge comparison also measures the sampling difference. The largest shift is 12.28 meV at φ=2/7. The archived grid is 4 × 4. The selected 12 × 12 grid contains those points and gives the same extrema as independent 18 × 18, 24 × 24 and 36 × 36 runs. Across all 23 fractions with q ≤ 8 the selected meshes reproduce the band edges on a uniform 24 × 24 grid to within 10⁻⁸ eV. The full honeycomb spectrum contains 101,528 energies.
+
+The older honeycomb and kagome Wannier-gap tables retained gaps wider than 20 meV. The full profiles export all positive sampled gaps. At the same flux and filling the 5,243 assigned honeycomb and 6,832 assigned kagome integer labels in the archived gap-Chern tables agree. The current calculation also assigns labels to 241 and 191 previously unassigned entries, respectively.
+
 ## Oscillator cutoffs and Peierls phases
 
 The energy-window tests diagonalize the full interacting Hamiltonian at k=(0,0) and (0.2,−0.1) for both signs of 1/3. They compare every level in the requested window and all adjacent sampled gaps with a basis enlarged by 24 oscillators per component. The table gives the larger change over both fields. The explicit kinetic padding is in eV. Other windows and periodic potentials require their own convergence test.
@@ -71,10 +94,10 @@ The weak-field energy fits were also tested using the independent archived MBLL 
 
 ## Coverage of the runs
 
-A fresh clone from the private GitHub remote was installed into an isolated Python 3.13.5 environment with NumPy 2.5.5, SciPy 1.18.1 and Matplotlib 3.11.2. All 21 tests passed. In this installation all nine quick spectra produced figures, all nine Wannier comparisons produced matched tables and zero-field path overlays, and a copy of the input template ran from outside the checkout. The maximum 1/3 continuum edge difference across cases was 1.46 × 10⁻¹⁴ eV. The 18, 24 and 36 honeycomb meshes all gave 0.09140118640355 Eₐ. In the square sixth-order test the largest difference in a density coefficient anywhere on the grid was 8.63 × 10⁻¹⁰, and the direct finite-field density RMS difference was 1.61 × 10⁻⁶.
+A fresh clone from the private GitHub remote was installed into an isolated Python 3.13.5 environment with NumPy 2.5.5, SciPy 1.18.1 and Matplotlib 3.11.2. All 22 tests passed, including the independently specified oblique continuum model. In this installation all nine quick spectra produced figures, all nine Wannier comparisons produced matched tables and zero-field path overlays, and a copy of the input template ran from outside the checkout. The maximum 1/3 continuum edge difference across cases was 1.46 × 10⁻¹⁴ eV. The 18, 24 and 36 honeycomb meshes all gave 0.09140118640355 Eₐ. In the square sixth-order test the largest difference in a density coefficient anywhere on the grid was 8.63 × 10⁻¹⁰, and the direct finite-field density RMS difference was 1.61 × 10⁻⁶.
 
 The quick profiles for all nine continuum models produced numerical spectra and single-case figures. All eight eligible continuum cases ran through the comparison command and produced nine Wannier benchmarks. The quick runs also cover the nine weak-field band groups, the five spin profiles, the five valley extensions, all nine Wannier constructions including both TBG models, and their orbital plots. Each case README gives the commands and output paths.
 
 The production square Wannier construction ran on its 39 × 39 mesh with a 7 G_min disk and a hopping radius of 6a. The reconstruction gave the archived 25 bonds and the same center. Its energies at Γ, (0.21,−0.27) and (0.5,0.5) agree with the distributed Wannier model to 3.45 × 10⁻¹⁵ eV.
 
-The complete production runs performed here comprise the four triangular hopping scans, the two SnSe₂ continuum maps and three-valley paths, and the square Wannier construction. The full nine continuum butterflies, full-field Wannier comparisons, other production Wannier projections, full-field spin scans and complete high-order weak-field and direct-reference sweeps remain to be rerun. The individual tests above identify the production fluxes, orders and grids that have been checked.
+The four scalar continuum and Wannier spectra, four triangular hopping scans, both SnSe₂ continuum maps and three-valley paths, and the square Wannier construction have been rerun at full size. The five moiré continuum scans and their available Wannier comparisons are being checked. Other production Wannier projections, full-field spin scans and complete high-order weak-field and direct-reference sweeps remain to be rerun.
