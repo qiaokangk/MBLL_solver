@@ -1,4 +1,7 @@
-# Song and Bernevig, PRL 129, 047601 (2022). +K, A1 B1 A2 B2. Unrotated Pauli matrices. theta = 1.05 deg, hbar vF = 5.944 eV Angstrom, |K| = 1.703/Angstrom, w0/w1 = 88/110 meV.
+# TBG at 1.05 deg, +K, basis (A1, B1, A2, B2), unrotated intralayer Pauli matrices.
+# Continuum Hamiltonian of Bistritzer and MacDonald, PNAS 108, 12233 (2011). https://doi.org/10.1073/pnas.1108174108
+# Parameters of Song and Bernevig, Phys. Rev. Lett. 129, 047601 (2022). https://doi.org/10.1103/PhysRevLett.129.047601
+# hbar vF = 5.944 eV Angstrom, |K| = 1.703/Angstrom, w0 = 88 meV and w1 = 110 meV.
 # Independent blocks
 1
 # frame ordering n_centers n_kinetic n_Fourier

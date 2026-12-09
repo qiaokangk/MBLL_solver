@@ -1,4 +1,6 @@
-# Calugaru et al., Nature 643, 376 (2025), S31(b), full first harmonic, fit 2. AA 3.89 deg. Valley 0, layer 1 up/down, layer 2 up/down in the common periodic basis.
+# AA-tSnSe2 at 3.89 deg, M valley 0, common periodic basis (layer 1 up, layer 1 down, layer 2 up, layer 2 down).
+# Călugăru et al., Nature 643, 376 (2025), Supplementary Fig. S31(b) and Table S11. https://doi.org/10.1038/s41586-025-09187-5
+# Relaxed AA structure, finite-angle full first-harmonic fit 2 with 16 independent potential parameters.
 # Independent blocks
 1
 # frame ordering n_centers n_kinetic n_Fourier

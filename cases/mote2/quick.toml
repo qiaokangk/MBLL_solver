@@ -1,6 +1,7 @@
 # MBLL continuum input. A commented value illustrates an optional or mutually exclusive setting.
 name = "Twisted homobilayer MoTe2, Jia-Wu FH+SH"  # String. Default is the case directory name.
 flavors = 2  # Internal components per coupled block. Default 1.
+# Jia et al. (2024), Table I, FH+SH fit at 3.89 deg. Calculation angle 3.15 deg. https://doi.org/10.1103/PhysRevB.109.205121
 model_file = "model.dat"  # External sparse model. Path relative to this input. Omit for an inline model.
 # external_flavors = 1  # Optional channel count. Inferred from a model file, otherwise defaults to 1.
 

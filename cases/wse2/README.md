@@ -1,6 +1,6 @@
 # AA-tWSe₂, commensurate 3.15°
 
-Figures 4c, 8 and 17c. Xia et al., zero-bias first-star fit, commensurate m=10 (3.149657°), +K, spin up, (bottom, top). The valence mass is 0.45 mₑ, V = 9 meV, w = 18 meV, ψ = +128° and a₀ = 3.317 Å. [Xia et al.](https://doi.org/10.1038/s41586-024-08116-2)
+Figures 4c, 8 and 17c. The zero-bias calculation uses the first-star parameters of Devakul et al. and the +K convention of Eqs. (1)–(3) in the Methods of Xia et al. The commensurate cell has m=10 (3.149657°) and the spin-up basis is (bottom, top). The valence mass is 0.45 mₑ, V = 9 meV, w = 18 meV, ψ = +128° and a₀ = 3.317 Å. [Devakul et al.](https://doi.org/10.1038/s41467-021-27042-9) · [Xia et al.](https://doi.org/10.1038/s41586-024-08116-2)
 
 Each of the three highest +K valence bands has C=+1. Their total C=+3 obstructs an isolated three-band single-valley Wannier description. The paper benchmarks this case with MBLL and the weak-field expansion.
 

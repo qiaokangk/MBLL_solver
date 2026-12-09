@@ -4,6 +4,11 @@
     "source_sha256": "fd05b6591025d79a530fc770f91fe925e1b4d7f1159af407cb78368d37f68fcf",
     "sha256": "fd05b6591025d79a530fc770f91fe925e1b4d7f1159af407cb78368d37f68fcf"
   },
+  "cases/square/wannier/model.toml": {
+    "source": "bloch_LL_oblique/cases/square/wannier/model.toml",
+    "source_sha256": "9bdfb45e8ff9bb333a247e25293cb4c8898b4d3bc9428d76547d3501a0347eb8",
+    "sha256": "9bdfb45e8ff9bb333a247e25293cb4c8898b4d3bc9428d76547d3501a0347eb8"
+  },
   "cases/square/wannier/orbitals.npz": {
     "source": "draft/plot_figures/data/square/wannier/orbitals.npz",
     "source_sha256": "f4a0ab5e82db05b26600f3d117d424047c6df48a0e772b074bdc8ef5bc03c8ea",
@@ -18,6 +23,11 @@
     "source": "bloch_LL_oblique/cases/triangular/wannier/wannier_tb.dat",
     "source_sha256": "72d2f4802c35d6a581b710c7ae3fb2a8d2b5820aaf755821fbaf998336de7b01",
     "sha256": "72d2f4802c35d6a581b710c7ae3fb2a8d2b5820aaf755821fbaf998336de7b01"
+  },
+  "cases/triangular/wannier/model.toml": {
+    "source": "bloch_LL_oblique/cases/triangular/wannier/model.toml",
+    "source_sha256": "39a101811f42a8726fc597559853a05271cb699283355e9b61c3ed5a090f5897",
+    "sha256": "39a101811f42a8726fc597559853a05271cb699283355e9b61c3ed5a090f5897"
   },
   "cases/triangular/wannier/orbitals.npz": {
     "source": "draft/plot_figures/data/triangular/wannier/orbitals.npz",
@@ -34,6 +44,11 @@
     "source_sha256": "e870e001c4e859456334cff3d09a25b3fb33f8dbb42a18610a0f9e56f2afa7cb",
     "sha256": "e870e001c4e859456334cff3d09a25b3fb33f8dbb42a18610a0f9e56f2afa7cb"
   },
+  "cases/honeycomb/wannier/model.toml": {
+    "source": "bloch_LL_oblique/cases/honeycomb/wannier/model.toml",
+    "source_sha256": "5ced86496c78535cc8d15babbce1fe1894361d46aa3f6da17ea7b5d750e1950f",
+    "sha256": "5ced86496c78535cc8d15babbce1fe1894361d46aa3f6da17ea7b5d750e1950f"
+  },
   "cases/honeycomb/wannier/orbitals.npz": {
     "source": "draft/plot_figures/data/honeycomb/wannier/orbitals.npz",
     "source_sha256": "62e829637893087bf5f3854521e8756f1239ff508cb147b35dec9a29e380ac13",
@@ -48,6 +63,11 @@
     "source": "bloch_LL_oblique/cases/kagome/wannier/wannier_tb.dat",
     "source_sha256": "4d77908b5253b9dd6bbd25534af9560d66f8be60c61435346c69704d872a2068",
     "sha256": "4d77908b5253b9dd6bbd25534af9560d66f8be60c61435346c69704d872a2068"
+  },
+  "cases/kagome/wannier/model.toml": {
+    "source": "bloch_LL_oblique/cases/kagome/wannier/model.toml",
+    "source_sha256": "143ff6df63d624603edcc7a0ea7ab40733c0c78b4651f91d3d6855364da307ce",
+    "sha256": "143ff6df63d624603edcc7a0ea7ab40733c0c78b4651f91d3d6855364da307ce"
   },
   "cases/kagome/wannier/orbitals.npz": {
     "source": "draft/plot_figures/data/kagome/wannier/orbitals.npz",
@@ -64,10 +84,20 @@
     "source_sha256": "dbe1bb998dd4f25dfb0cc4a587aa11389a5e5078333f3e145dc8a08914b796c2",
     "sha256": "dbe1bb998dd4f25dfb0cc4a587aa11389a5e5078333f3e145dc8a08914b796c2"
   },
+  "cases/tbg/clover/model.toml": {
+    "source": "bloch_LL_oblique/cases/tbg_bm/theta_1p05_song_bernevig/models/clover_localized_r10/wannier/model.toml",
+    "source_sha256": "7f50596ff3bcb67fa89028ef4570807ed3733d13329bda1f6641857852021326",
+    "sha256": "7f50596ff3bcb67fa89028ef4570807ed3733d13329bda1f6641857852021326"
+  },
   "cases/tbg/ten_sym/wannier_tb.dat": {
     "source": "bloch_LL_oblique/cases/tbg_bm/theta_1p05_song_bernevig/models/ten_sym/wannier/wannier_tb.dat",
     "source_sha256": "d892da2f467ec49fe93042a1b872ef1035e8726bdc1adea123b1c13f1ef870f9",
     "sha256": "d892da2f467ec49fe93042a1b872ef1035e8726bdc1adea123b1c13f1ef870f9"
+  },
+  "cases/tbg/ten_sym/model.toml": {
+    "source": "bloch_LL_oblique/cases/tbg_bm/theta_1p05_song_bernevig/models/ten_sym/wannier/model.toml",
+    "source_sha256": "453a5b1b47ab4b1ac4314bafe1e39aa4ce9a3c436573d0fec11fae35482f4dc0",
+    "sha256": "453a5b1b47ab4b1ac4314bafe1e39aa4ce9a3c436573d0fec11fae35482f4dc0"
   },
   "cases/tbg/clover/orbitals.npz": {
     "source": "draft/plot_figures/data/tbg_song_bernevig/clover_localized_r10/orbitals.npz",
@@ -82,12 +112,17 @@
   "cases/tbg/model.dat": {
     "source": "draft/plot_figures/data/tbg_song_bernevig/input.used.toml",
     "source_sha256": "b882c957abf8c03ef3e1709242c0b4a6f9cebfe51df3d5ac7874e1c0593a31a5",
-    "sha256": "6a8ab4f9ac03e5c5dc1333f67145540a5d9bf550f948d139aa5dfb646fb16699"
+    "sha256": "1b3074d434858fc22997eb3f47de08d9ae70b33e644d3958843a08775b9383b5"
   },
   "cases/mote2/wannier/wannier_tb.dat": {
     "source": "bloch_LL_oblique/cases/mote2/wannier/wannier_tb.dat",
     "source_sha256": "f9cc958c65098306869ac6f883daf7226063aa90e18ca91cf261fa2d44798069",
     "sha256": "f9cc958c65098306869ac6f883daf7226063aa90e18ca91cf261fa2d44798069"
+  },
+  "cases/mote2/wannier/model.toml": {
+    "source": "bloch_LL_oblique/cases/mote2/wannier/model.toml",
+    "source_sha256": "0f0e8ab8b224cb80765a2e323dfebc21af366bf123779acd9d9e0fe448a56e1b",
+    "sha256": "0f0e8ab8b224cb80765a2e323dfebc21af366bf123779acd9d9e0fe448a56e1b"
   },
   "cases/mote2/wannier/orbitals.npz": {
     "source": "draft/plot_figures/data/mote2/wannier/orbitals.npz",
@@ -97,17 +132,22 @@
   "cases/mote2/model.dat": {
     "source": "draft/plot_figures/data/mote2/input.used.toml",
     "source_sha256": "7fbaccac887e7638cb28c778a3fbbd6302d9c40d581a126a3ff0bc7d9fb552e9",
-    "sha256": "b0c90192246f0ccec07cb1cc53cf2f6316a2a27a87732508236f9271384e57b2"
+    "sha256": "a726c77bd0857e10f36074e8117afd1627f9d680b67f784e6d74b90fb6c782a5"
   },
   "cases/wse2/model.dat": {
     "source": "draft/plot_figures/data/twse2_3p15/input.used.toml",
     "source_sha256": "fcc8c6cc5f851c7e52bee7296a1b369b935d3953e918a3b9be1499c2f3e16cea",
-    "sha256": "2edca98803079d416392e02f8e8e4e7f817374aa7c9f13d97b86aba21fd82b3a"
+    "sha256": "12893e2bdea3126f145c96560bb1af246336b216bf29915495386b74382ec0fe"
   },
   "cases/snse2_aa/wannier/wannier_tb.dat": {
     "source": "bloch_LL_oblique/cases/snse2_aa/theta_3p89/wannier/2band/wannier_tb.dat",
     "source_sha256": "8ce86b7459ede9672ac6dfd8b3ff73204474d594889ad228b160026ed1707348",
     "sha256": "8ce86b7459ede9672ac6dfd8b3ff73204474d594889ad228b160026ed1707348"
+  },
+  "cases/snse2_aa/wannier/model.toml": {
+    "source": "bloch_LL_oblique/cases/snse2_aa/theta_3p89/wannier/2band/model.toml",
+    "source_sha256": "a896814e489c8d0a7dc3068e426f85a95a1075abaa026448d5e13d189e15faf2",
+    "sha256": "a896814e489c8d0a7dc3068e426f85a95a1075abaa026448d5e13d189e15faf2"
   },
   "cases/snse2_aa/wannier/orbitals.npz": {
     "source": "draft/plot_figures/data/snse2/2band/orbitals.npz",
@@ -117,12 +157,17 @@
   "cases/snse2_aa/model.dat": {
     "source": "draft/plot_figures/data/snse2/input.used.toml",
     "source_sha256": "bf07025ed4ba18fc7ebe3a4d625164e74bdfcc795aa61621f5e747bb8ba049ea",
-    "sha256": "dcdd162e1bf47b87117f3095ba1fbc05faeb6ef2d93214452a706a5edd48d284"
+    "sha256": "1f49e7df40f342d09e7bd199c30f87f649fc891311989513cd2c41a9fbecad2b"
   },
   "cases/snse2_ab/wannier/wannier_tb.dat": {
     "source": "bloch_LL_oblique/cases/snse2_ab/theta_3p89/wannier/2band/wannier_tb.dat",
     "source_sha256": "a22aadeb1d4c012e9eeb60a811ea0c28085b461a9735417e3ecc311bff3d03a3",
     "sha256": "a22aadeb1d4c012e9eeb60a811ea0c28085b461a9735417e3ecc311bff3d03a3"
+  },
+  "cases/snse2_ab/wannier/model.toml": {
+    "source": "bloch_LL_oblique/cases/snse2_ab/theta_3p89/wannier/2band/model.toml",
+    "source_sha256": "13072f2bb00bb17ef2abedc91f858385b6789f49413acf03a4863dbb2e8a4a0b",
+    "sha256": "13072f2bb00bb17ef2abedc91f858385b6789f49413acf03a4863dbb2e8a4a0b"
   },
   "cases/snse2_ab/wannier/orbitals.npz": {
     "source": "draft/plot_figures/data/snse2_ab/2band/orbitals.npz",
@@ -132,6 +177,6 @@
   "cases/snse2_ab/model.dat": {
     "source": "draft/plot_figures/data/snse2_ab/input.used.toml",
     "source_sha256": "5de424a79b9644d2102754b6946049da1396ca134e9ea70f416437fe41c56e69",
-    "sha256": "66635363b91379d6d553aee02d39443ab774648fee91d915b4b672d3183a2d72"
+    "sha256": "a55b95c305c290bf92c128768fff7c99e55d9907b85ccf76af25596c58beeed4"
   }
 }

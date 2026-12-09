@@ -1,6 +1,6 @@
 # AA-tMoTe₂, 3.15°
 
-Figures 4b, 7, 8, 13–14 and 17b. Jia et al., Table I FH+SH fit at 3.15°, +K, spin up, (bottom, top). The valence kinetic mass is 0.62 mₑ. V₁ = 7.94, w₁ = −10.77, V₂ = 20.0 and w₂ = 10.21 meV, ψ = −88.43°. The monolayer constant is 3.52 Å. [Jia et al.](https://doi.org/10.1103/PhysRevB.109.205121)
+Figures 4b, 7, 8, 13–14 and 17b. The AA continuum calculation uses a 3.15° moiré cell and the FH+SH amplitudes fitted at 3.89° in Table I of Jia et al. The +K spin-up basis is (bottom, top). The valence kinetic mass is 0.62 mₑ. V₁ = 7.94, w₁ = −10.77, V₂ = 20.0 and w₂ = 10.21 meV, ψ = −88.43°. The monolayer constant is 3.52 Å. [Jia et al.](https://doi.org/10.1103/PhysRevB.109.205121)
 
 The Wannier target contains the three highest valence bands. The highest two individual Chern numbers are +1 and −1. Weak-field inputs distinguish V1 and V1–2.
 

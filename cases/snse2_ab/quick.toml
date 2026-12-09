@@ -1,6 +1,7 @@
 # MBLL continuum input. A commented value illustrates an optional or mutually exclusive setting.
 name = "AB SnSe2 3.89 degrees, S37(b), valley 0"  # String. Default is the case directory name.
 flavors = 4  # Internal components per coupled block. Default 1.
+# Relaxed AB, 3.89 deg, full first-harmonic fit 2. Călugăru et al. (2025), Fig. S37(b), Table S15. https://doi.org/10.1038/s41586-025-09187-5
 model_file = "model.dat"  # External sparse model. Path relative to this input. Omit for an inline model.
 # external_flavors = 1  # Optional channel count. Inferred from a model file, otherwise defaults to 1.
 

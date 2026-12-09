@@ -1,4 +1,7 @@
-# Xia et al., doi:10.1038/s41586-024-08116-2, Methods. Commensurate m=10, theta=3.149657426390 deg. AA, +K, bottom/top, zero bias. V=9, w=18 meV, psi=+128 deg, m*=0.45 me.
+# AA-tWSe2 at zero layer bias, +K, basis (bottom, top), commensurate m=10, theta = 3.149657426390 deg.
+# First-star parameters of Devakul et al., Nat. Commun. 12, 6730 (2021). https://doi.org/10.1038/s41467-021-27042-9
+# The +K layer and tunneling convention follows Xia et al., Nature 637, 833 (2025), Methods Eqs. (1)-(3). https://doi.org/10.1038/s41586-024-08116-2
+# V = 9 meV, w = 18 meV, psi = +128 deg in this convention, m* = 0.45 m_e.
 # Independent blocks
 1
 # frame ordering n_centers n_kinetic n_Fourier

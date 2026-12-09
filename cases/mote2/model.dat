@@ -1,4 +1,7 @@
-# Jia et al., PRB 109, 205121 (2024), Table I FH+SH. AA 3.15 deg, +K, bottom/top, valence-electron energies. m*=0.62 me, V1=7.94, w1=-10.77, V2=20, w2=10.21 meV, psi=-88.43 deg.
+# AA-tMoTe2, +K, basis (bottom, top), valence-electron energies.
+# Jia et al., Phys. Rev. B 109, 205121 (2024), Eq. (3) and Table I, FH+SH row. https://doi.org/10.1103/PhysRevB.109.205121
+# The first- and second-harmonic amplitudes are from the 3.89 deg fit. The moire cell here is evaluated at 3.15 deg.
+# m* = 0.62 m_e, (V1, w1, V2, w2) = (7.94, -10.77, 20.00, 10.21) meV, psi = -88.43 deg.
 # Independent blocks
 1
 # frame ordering n_centers n_kinetic n_Fourier

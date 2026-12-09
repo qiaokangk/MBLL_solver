@@ -1,4 +1,5 @@
 # Spin-resolved appendix calculation. The parent input sets all orbital parameters.
+# Fig. 18 uses a bare spin moment (g_s = 2) and zero parent orbital moment for the AB M-valley model.
 case_input = "quick.toml"   # Relative to this file.
 demo = true   # Use a short signed grid or the production orbital scan.
 coupled_spin = true   # Both SnSe2 spins are in the same four-component Hamiltonian.

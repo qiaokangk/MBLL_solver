@@ -1,6 +1,7 @@
 # MBLL continuum input. A commented value illustrates an optional or mutually exclusive setting.
 name = "TBG Bistritzer-MacDonald model, Song-Bernevig parameters, theta=1.05 deg"  # String. Default is the case directory name.
 flavors = 4  # Internal components per coupled block. Default 1.
+# Bistritzer-MacDonald Hamiltonian, 1.05 deg parameters of Song and Bernevig (2022). https://doi.org/10.1103/PhysRevLett.129.047601
 model_file = "model.dat"  # External sparse model. Path relative to this input. Omit for an inline model.
 # external_flavors = 1  # Optional channel count. Inferred from a model file, otherwise defaults to 1.
 
