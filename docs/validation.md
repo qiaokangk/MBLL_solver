@@ -69,6 +69,8 @@ The Appendix C.5 fits were also tested using the independent archived MBLL energ
 
 ## Coverage of the runs
 
+A fresh clone from the private GitHub remote was installed into an isolated Python 3.13.5 environment with NumPy 2.5.5, SciPy 1.18.1 and Matplotlib 3.11.2. All 21 tests passed. In this installation all nine quick spectra produced figures, all nine Wannier comparisons produced matched tables and zero-field path overlays, and a copy of the input template ran from outside the checkout. The maximum 1/3 continuum edge difference across cases was 1.46 × 10⁻¹⁴ eV. The 18, 24 and 36 honeycomb meshes all gave 0.09140118640355 Eₐ. In the square sixth-order test the largest difference in a density coefficient anywhere on the grid was 8.63 × 10⁻¹⁰, and the direct finite-field density RMS difference was 1.61 × 10⁻⁶.
+
 The quick profiles for all nine continuum models produced numerical spectra and single-case figures. All eight eligible continuum cases ran through the comparison command and produced nine Wannier benchmarks. The quick runs also cover the nine weak-field band groups used in Fig. 8, the five spin profiles, the five valley extensions, all nine Wannier constructions including both TBG models, and their orbital plots. Each case README gives the commands and output paths.
 
 The production square Wannier construction ran on its 39 × 39 mesh with a 7 G_min disk and a hopping radius of 6a. The reconstruction gave the archived 25 bonds and the same center. Its energies at Γ, (0.21,−0.27) and (0.5,0.5) agree with the distributed Wannier model to 3.45 × 10⁻¹⁵ eV.
