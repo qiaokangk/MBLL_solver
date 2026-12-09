@@ -16,7 +16,7 @@ def main(argv=None):
         'check': 'Validate the input and print fluxes, basis sizes and meshes',
         'compare': 'Compute the continuum and matched Wannier–Peierls levels',
         'weak': 'Compute the isolated-subspace weak-field expansion and finite-field benchmarks',
-        'triangular': 'Compute the four triangular tight-binding examples of Fig. 6',
+        'triangular': 'Compute anisotropic triangular tight-binding spectra from hopping amplitudes',
     }
     for name, description in descriptions.items():
         sub = commands.add_parser(name, help=description)

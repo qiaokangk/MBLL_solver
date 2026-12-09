@@ -1,4 +1,4 @@
-"""Recompute isolated-group weak-field coefficients against the manuscript archives."""
+"""Recompute isolated-group weak-field coefficients against archived benchmarks."""
 
 import argparse
 import json

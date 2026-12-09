@@ -1,4 +1,4 @@
-"""Single-model data for the four anisotropic triangular examples in Fig. 6."""
+"""Dispersion, open orbits and magnetic subbands of an anisotropic triangular lattice."""
 
 from pathlib import Path
 import tomllib

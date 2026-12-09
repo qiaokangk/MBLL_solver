@@ -21,7 +21,7 @@
 | 通用 Wannier 投影、傅里叶变换、中心和 Wannier90 导出 | [projection.py](../src/mbll/tb/projection.py)、[links.py](../src/mbll/tb/links.py)、[构造入口](../tools/build_wannier.py) | `bloch_LL_oblique/cases/wannier_comparison/{build,wannier_links}.py` 与 `bloch_LL_oblique/src/peierls.py` 的投影函数 |
 | AA 和 AB SnSe₂ 的层–自旋试探态、Kramers 对和实空间自旋量 | [kramers_pair.py](../src/mbll/tb/kramers_pair.py) | 从 `cases/snse2_aa/theta_3p89/wannier_orbitals.py` 抽出并参数化，供两种堆垛使用 |
 | TBG 对称化十带与两带 clover 的构造 | [构造入口](../cases/tbg/construct.py) 和 [construction 目录](../cases/tbg/construction) | `wannier_comparison/tbg_supplement/{symmetrize,clover,signed_neighbors}.py`、`wannier_comparison/smooth.py` 及接入连续模型的适配代码 |
-| 实空间 Peierls 相位核对、Fig. 6 各向异性三角 TB 算例 | [相位检验](../tests/test_peierls.py)、[三角 TB 计算](../src/mbll/triangular.py) | `wannier_comparison/check_magnetic_phases.py` 的投影检验，以及 `cases/snse2_ab/theta_3p89/field/anisotropic_triangular.py` 的模型与开轨道计算 |
+| 实空间 Peierls 相位核对、各向异性三角 TB 算例 | [相位检验](../tests/test_peierls.py)、[三角 TB 计算](../src/mbll/triangular.py) | `wannier_comparison/check_magnetic_phases.py` 的投影检验，以及 `cases/snse2_ab/theta_3p89/field/anisotropic_triangular.py` 的模型与开轨道计算 |
 
 ## 与 Wannier 数据生成者或提供者确认的文件
 
@@ -35,13 +35,13 @@
 | 三角 | 1 | 最低带 | [跃迁和中心](../cases/triangular/wannier/wannier_tb.dat) · [轨道网格](../cases/triangular/wannier/orbitals.npz) · [描述文件](../cases/triangular/wannier/model.toml) | 待确认 |
 | 蜂窝 | 2 | 最低两带 | [跃迁和中心](../cases/honeycomb/wannier/wannier_tb.dat) · [轨道网格](../cases/honeycomb/wannier/orbitals.npz) · [描述文件](../cases/honeycomb/wannier/model.toml) | 待确认 |
 | Kagome | 3 | 最低三带 | [跃迁和中心](../cases/kagome/wannier/wannier_tb.dat) · [轨道网格](../cases/kagome/wannier/orbitals.npz) · [描述文件](../cases/kagome/wannier/model.toml) | 待确认 |
-| 1.05° TBG 十带 | 10 | 对称化十带，中央两带参与 Fig. 7 比较 | [跃迁和中心](../cases/tbg/ten_sym/wannier_tb.dat) · [轨道网格](../cases/tbg/ten_sym/orbitals.npz) · [描述文件](../cases/tbg/ten_sym/model.toml) | 待确认 |
+| 1.05° TBG 十带 | 10 | 对称化十带，中央两带用于和连续模型比较 | [跃迁和中心](../cases/tbg/ten_sym/wannier_tb.dat) · [轨道网格](../cases/tbg/ten_sym/orbitals.npz) · [描述文件](../cases/tbg/ten_sym/model.toml) | 待确认 |
 | 1.05° TBG clover | 2 | 局域化 clover，对应同一对中央平带 | [跃迁和中心](../cases/tbg/clover/wannier_tb.dat) · [轨道网格](../cases/tbg/clover/orbitals.npz) · [描述文件](../cases/tbg/clover/model.toml) | 待确认 |
 | 3.15° AA-tMoTe₂ | 3 | +K 最高三条价带 | [跃迁和中心](../cases/mote2/wannier/wannier_tb.dat) · [轨道网格](../cases/mote2/wannier/orbitals.npz) · [描述文件](../cases/mote2/wannier/model.toml) | 待确认 |
 | 3.89° AA-tSnSe₂ | 2 | M 谷最低 Kramers 对，AA | [跃迁和中心](../cases/snse2_aa/wannier/wannier_tb.dat) · [轨道网格](../cases/snse2_aa/wannier/orbitals.npz) · [描述文件](../cases/snse2_aa/wannier/model.toml) | 待确认 |
 | 3.89° AB-tSnSe₂ | 2 | M 谷最低 Kramers 对，AB | [跃迁和中心](../cases/snse2_ab/wannier/wannier_tb.dat) · [轨道网格](../cases/snse2_ab/wannier/orbitals.npz) · [描述文件](../cases/snse2_ab/wannier/model.toml) | 待确认 |
 
-另请基准数据的提供者确认能否随软件分发用于回归测试的 TB 能量摘录。八个 JSON 对应 square、triangular、honeycomb、kagome、tbg、mote2、snse2_aa、snse2_ab，各文件的 `spectra` 中记录对应 TB 原始存档和校验值。半磁通方格和 TBG 的 TB 能隙参照数还写在能隙验证脚本中。WSe₂ 在本项目中使用连续模型和弱场展开，Fig. 6 三角 TB 直接由解析跃迁构造。[基准摘录](../tests/references) · [能隙验证](../tools/validate_gaps.py)
+另请基准数据的提供者确认能否随软件分发用于回归测试的 TB 能量摘录。八个 JSON 对应 square、triangular、honeycomb、kagome、tbg、mote2、snse2_aa、snse2_ab，各文件的 `spectra` 中记录对应 TB 原始存档和校验值。半磁通方格和 TBG 的 TB 能隙参照数还写在能隙验证脚本中。WSe₂ 在本项目中使用连续模型和弱场展开，各向异性三角 TB 直接由解析跃迁构造。[基准摘录](../tests/references) · [能隙验证](../tools/validate_gaps.py)
 
 ## 每位合作者需要回复什么
 

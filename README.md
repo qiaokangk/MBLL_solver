@@ -1,10 +1,10 @@
 # MBLL solver
 
-Compute Hofstadter subbands of a two-dimensional periodic continuum Hamiltonian on an oblique lattice. A magnetic Bloch Landau-level basis handles nonzero rational flux. A reciprocal plane-wave solver handles zero field. The same case can supply Wannier hopping data for a Peierls comparison and specify an isolated band group for a weak-field expansion.
+Compute magnetic subbands and gaps for a two-dimensional periodic continuum Hamiltonian. Supply the lattice vectors, the kinetic operator and the Fourier coefficients of the potential. The solver uses a magnetic Bloch Landau-level basis at rational flux and a plane-wave basis at zero field. It supports oblique cells, anisotropic kinetics and coupled internal components.
 
-## Install and run the square lattice
+## Install and run a first spectrum
 
-Use Python 3.11 or newer. Run the following from a checkout. The calculation runs locally on a CPU.
+From a checkout, install with Python 3.11 or newer and run the square-lattice example on a CPU.
 
 ```sh
 git clone https://github.com/qiaokangk/MBLL_solver.git
@@ -15,67 +15,49 @@ python -m pip install -e .
 mbll run cases/square/quick.toml
 ```
 
-Open `cases/square/out/quick/figure/spectrum.png` to see the five sampled fluxes. The same directory contains the zero-field dispersion and a Wannier diagram of the gaps. The underlying subband edges are in `cases/square/out/quick/data/spectrum_ranges.dat`. Each row gives the numerator, denominator, zero-based band rank, minimum and maximum energy in eV.
+Open `cases/square/out/quick/figure/spectrum.png` to see the lowest band split into magnetic subbands at five fluxes, including zero. The adjacent `data/spectrum_ranges.dat` gives the signed flux numerator, denominator, zero-based band rank and sampled lower and upper energies in eV. The momentum-resolved energies are in `data/spectrum.npz`.
 
-## Run a moiré model or replace it with your own
+## Supply your own continuum model
+
+```sh
+cp -R templates my_model
+mbll check my_model/input.toml
+mbll run my_model/input.toml
+```
+
+The template already contains a working scalar Hamiltonian. Set the primitive vectors in ångströms and the number of components in `input.toml`. In `model.dat`, specify the momentum centers, kinetic matrix elements and periodic potential in your chosen basis. For example, the two-layer MoTe₂ model uses the same format for a matrix-valued potential and interlayer tunneling.
 
 ```sh
 mbll check cases/mote2/quick.toml
 mbll run cases/mote2/quick.toml
-cp -R templates my_model
-mbll run my_model/input.toml --out my_model/out/first_run
 ```
 
-The MoTe₂ case reads a two-layer kinetic operator and periodic potential from `cases/mote2/model.dat`. In your copy, edit `model.dat`, set the number of internal components in `input.toml`, and set the two real-space lattice vectors in ångströms. Then choose a flux range, band selection and basis cutoff. `mbll check` reports the resulting signed fluxes, meshes and Hamiltonian dimensions. Relative model paths are resolved at the TOML file, so an absolute input path works from any working directory. The template lists available fields, defaults, units and conditions. [Annotated input](templates/input.toml) · [External Hamiltonian format](docs/input.md)
+Choose explicit fluxes, a thinned scan or all reduced fractions in a bounded interval. Use a flux-scaled oscillator count or a kinetic energy window to set the basis. `mbll check` prints the planned fluxes, meshes and dimensions. Input paths resolve relative to the TOML file. [Annotated input template](templates/input.toml) · [Model format, units and basis conventions](docs/input.md)
 
-## Compare magnetic subbands
+## Compare with a Wannier model
 
 ```sh
-mbll compare cases/tbg/quick.toml
 mbll compare cases/honeycomb/quick.toml
+mbll compare cases/tbg/quick.toml
 ```
 
-Each Wannier model produces a `comparison/<model>/matched.npz` table with both energies, both absolute ranks and the shared magnetic momentum. `rms.dat` gives the error at each flux. `comparison.png` overlays matched ranges and `rms.png` shows the RMS in percent of the sampled zero-field target bandwidth when the scan includes zero. If a chemical-zone path is enabled, `zero_field_path.npz` and its figure compare the two zero-field dispersions on that path. For TBG, the ten-orbital and two-orbital clover comparisons use exactly the same continuum flat pair. [Peierls convention and ranks](docs/input.md#wannierpeierls-comparisons)
+Add a Wannier90 hopping file and its orbital centers to compare Peierls and continuum subbands at the same flux, momentum and filling. Under the case output directory, `comparison/<model>/matched.npz` stores paired energies and absolute band ranks, `rms.dat` gives the error at each flux, and `comparison.png` overlays the ranges. The TBG example compares two different Wannier bases against the same pair of central flat bands. [Peierls phases and band matching](docs/input.md#wannierpeierls-comparisons)
 
-## Paper cases
-
-Run `mbll run cases/NAME/quick.toml` for a short calculation, or replace `quick.toml` with `paper.toml` for the production settings. Both read the same physical Hamiltonian. The full scans can involve thousands of oscillator states per component. Each case README gives commands, model provenance, numerical parameters and outputs.
-
-| Case | Continuum result | Independent comparison or expansion |
-|---|---|---|
-| [Square](cases/square) | Fig. 3a, lowest band | One Wannier orbital, Figs. 7, 9–10. Weak field, Fig. 8 |
-| [Triangular](cases/triangular) | Fig. 3b, lowest band | One orbital, Figs. 7, 9–10. Weak field, Fig. 8 |
-| [Honeycomb](cases/honeycomb) | Fig. 3c, lowest pair | Two orbitals, Figs. 7, 9–10. Revised third gap at 1/3 |
-| [Kagome](cases/kagome) | Fig. 3d, lowest three | Three orbitals, Figs. 7, 9–10 |
-| [TBG, 1.05°](cases/tbg) | Fig. 4a, +K | Ten-band and clover, Figs. 7, 11–12. Weak field, Fig. 8 |
-| [AA-tMoTe₂, 3.15°](cases/mote2) | Fig. 4b, +K valence | Three orbitals, Figs. 7, 13–14. Weak field, Fig. 8 |
-| [AA-tWSe₂, 3.15°](cases/wse2) | Fig. 4c, +K valence | Valence-group weak field, Fig. 8 |
-| [AA-tSnSe₂, 3.89°](cases/snse2_aa) | Fig. 5a, M-valley conduction pair. Fig. 6a dispersion | Two orbitals, Figs. 7, 15–16. Weak field, Fig. 8 |
-| [AB-tSnSe₂, 3.89°](cases/snse2_ab) | Fig. 5b, M-valley conduction pair. Fig. 6b dispersion | Two orbitals, Figs. 7, 15–16. Weak field, Fig. 8 |
-| [Anisotropic triangular hopping](cases/anisotropic_triangular) | Fig. 6c–g specifies a nearest-neighbor TB model | Four hopping ratios, computed directly with the Peierls solver |
-
-The moiré cases also include the spin-resolved calculations of Figs. 17–18. Figure numbers refer to the manuscript accompanying this implementation. The repository generates individual system figures. [Source mapping and credits](docs/provenance.md)
-
-## Weak-field expansion and Fig. 6
+## Weak-field expansion
 
 ```sh
 mbll weak cases/square/weak_quick.toml
-mbll weak cases/mote2/weak_v1_quick.toml
-mbll triangular cases/anisotropic_triangular/quick.toml
 ```
 
-The weak-field command expands the isolated-group density operator on a zero-field plane-wave mesh. It computes real-space density and energy coefficients through the requested order, then compares with finite-field MBLL states at the specified fluxes. `coefficients.npz` contains the integrated charge, energy and density coefficients. `finite_field.npz` contains the direct energies and densities, gap status, density errors and two definitions of sheet susceptibility. The triangular command computes zero-field dispersions, open-orbit windows and magnetic subbands for the four hopping ratios. [Weak-field inputs](templates/weak.toml) · [Calculation and normalization](docs/input.md#weak-field-expansion)
+Select an isolated band group to compute the expansion of its density and energy about zero field. `coefficients.npz` stores the expansion coefficients, and `finite_field.npz` contains the direct MBLL benchmarks at the requested fluxes. [Weak-field template](templates/weak.toml) · [Normalization and observables](docs/input.md#weak-field-expansion)
 
-## Verify a checkout
+The examples include four scalar lattices, five moiré continuum models and an anisotropic triangular hopping model. Their directories contain the physical parameters, quick and production settings, and commands for the supported calculations. [Browse the examples](cases/README.md)
+
+## Verify an installation
 
 ```sh
 python -m pip install -e '.[test]'
 python -m pytest -q
-python tools/validate_reference.py --out out/reference
-python tools/validate_honeycomb.py
-python tools/validate_gaps.py
-python tools/validate_weak.py
-python tools/validate_weak.py square --order 6 --finite --out out/weak_sixth
 ```
 
-The verification commands recompute data from the packaged inputs. The reference values are small extracts from the archives used for the figures. [Numerical results and scope of the reruns](docs/validation.md)
+The numerical checks also compare selected subbands, gaps and weak-field coefficients against stored reference values. [Validation commands and results](docs/validation.md) · [Code and data credits](docs/provenance.md)

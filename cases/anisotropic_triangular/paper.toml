@@ -1,4 +1,4 @@
-# Fig. 6. Each pair is read as exact p/q. t = max(t_parallel, abs(t_perp)) = 1.
+# Each pair is read as exact p/q. t = max(t_parallel, abs(t_perp)) = 1.
 flux_file = "paper_fluxes.dat"  # Required, relative to this input. Sorted unique reduced pairs.
 n_path = 100  # Segment intervals. Default 100.
 map_size = 96  # BZ map linear size. Default 96.

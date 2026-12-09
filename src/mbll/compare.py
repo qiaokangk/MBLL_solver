@@ -111,7 +111,7 @@ def compare(config):
                 if p
                 else np.linalg.eigvalsh(bloch_hamiltonian(model, points))
             )
-            # Keep the wider TB spectrum for the appendix and the matched target for Fig. 7.
+            # Store the full TB spectrum alongside the rank-matched band group.
             tb_ranges.append(sampled_band_ranges(p, q, tb))
             tb, cont = tb[:, tb_slice], levels[:, ll_slice]
             selected_tb_ranges.append(sampled_band_ranges(p, q, tb))

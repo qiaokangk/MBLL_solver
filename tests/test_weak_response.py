@@ -1,4 +1,4 @@
-"""Independent energy-fit coefficients from the data behind Appendix C.5."""
+"""Independent energy-fit coefficients from archived weak-field energies."""
 
 from pathlib import Path
 import tomllib

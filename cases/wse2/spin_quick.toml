@@ -1,4 +1,4 @@
-# Spin-resolved appendix calculation. The parent input sets all orbital parameters.
+# Spin-resolved calculation. The parent input sets all orbital parameters.
 # The +K valence orbital moment 4.81 is from Woźniak et al. (2020), Table I. https://doi.org/10.1103/PhysRevB.101.235408
 case_input = "quick.toml"   # Relative to this file.
 demo = true   # Use a short signed grid or the production orbital scan.

@@ -1,10 +1,10 @@
 # Square scalar potential
 
-Figures 3a, 7, 8, 9a and 10a. The first reciprocal star has coefficient −3 Eₐ. There is one minimum at the origin. The kinetic coefficient is ℏ²/(2mₑ)=3.80998212 eV Å², a=10 Å and Eₐ=0.0761996424 eV. [Wang and Vafek](https://doi.org/10.1103/PhysRevB.108.245109)
+The first reciprocal star has coefficient −3 Eₐ. There is one minimum at the origin. The kinetic coefficient is ℏ²/(2mₑ)=3.80998212 eV Å², a=10 Å and Eₐ=0.0761996424 eV. [Wang and Vafek](https://doi.org/10.1103/PhysRevB.108.245109)
 
 Lowest band, one Wannier orbital.
 
-The paper profile uses a 24 × 24 reference magnetic mesh, q_max=100, the closed range [0, 1], and N=ceil(48/|φ|). The zero-field path cutoff is 6 G_min. Its archived continuum input is `square/input.used.toml` in the figure data. The quick profile uses the same physical parameters, a 2.5 G_min plane-wave disk and 5 fluxes.
+The full profile uses a 24 × 24 reference magnetic mesh, q_max=100, the closed range [0, 1], and N=ceil(48/|φ|). The zero-field path cutoff is 6 G_min. The quick profile uses the same physical parameters, a 2.5 G_min plane-wave disk and 5 fluxes.
 
 Run from the repository root.
 

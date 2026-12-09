@@ -1,5 +1,5 @@
-# Spin-resolved appendix calculation. The parent input sets all orbital parameters.
-# Fig. 17 uses the bare spin moment of each graphene state (g_s = 2) with zero parent orbital term.
+# Spin-resolved calculation. The parent input sets all orbital parameters.
+# This graphene model uses the bare spin moment of each graphene state (g_s = 2) with zero parent orbital term.
 case_input = "quick.toml"   # Relative to this file.
 demo = true   # Use a short signed grid or the production orbital scan.
 coupled_spin = false   # Both SnSe2 spins are in the same four-component Hamiltonian.

@@ -1,4 +1,4 @@
-"""Single-system parent-band Zeeman spectra and common gaps for Figs. 17 and 18."""
+"""Single-system parent-band Zeeman spectra and common gaps for spin and valley branches."""
 
 import argparse
 from dataclasses import replace

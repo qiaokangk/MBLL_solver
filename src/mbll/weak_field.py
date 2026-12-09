@@ -1,4 +1,4 @@
-"""Isolated-band-group weak-field expansion and direct MBLL benchmarks (Fig. 8)."""
+"""Isolated-band-group weak-field expansion and direct MBLL benchmarks."""
 
 import tomllib
 from dataclasses import dataclass, replace
