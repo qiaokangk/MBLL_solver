@@ -2,7 +2,7 @@
 
 The zero-bias calculation uses the first-star parameters of Devakul et al. and the +K convention of Eqs. (1)–(3) in the Methods of Xia et al. The commensurate cell has m=10 (3.149657°) and the spin-up basis is (bottom, top). The valence mass is 0.45 mₑ, V = 9 meV, w = 18 meV, ψ = +128° and a₀ = 3.317 Å. [Devakul et al.](https://doi.org/10.1038/s41467-021-27042-9) · [Xia et al.](https://doi.org/10.1038/s41586-024-08116-2)
 
-Each of the three highest +K valence bands has C=+1. Their total C=+3 obstructs an isolated three-band single-valley Wannier description. This example computes the valence spectrum with MBLL and the weak-field expansion.
+Each of the three highest +K valence bands has C=+1. Their total C=+3 obstructs an isolated three-band single-valley Wannier description. MBLL gives the valence subbands. Separate weak-field inputs give energies and densities for V1 and V1–2.
 
 The full profile uses a 24 × 24 reference magnetic mesh, q_max=50, the closed range [-1, 1], and N=ceil(36/|φ|). The zero-field path cutoff is 6 G_min. The quick profile uses the same physical parameters, a 2.5 G_min plane-wave disk and 6 fluxes.
 

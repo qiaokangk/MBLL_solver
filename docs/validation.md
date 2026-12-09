@@ -16,7 +16,9 @@ python tools/validate_weak.py square triangular mote2/v1 snse2_aa
 python tools/validate_weak.py square --order 6 --finite --out out/weak_sixth
 ```
 
-The 21 tests include a signed end-to-end scan with zero-field routing, a reload from the saved input in another working directory, a Wannier comparison replayed from a snapshot with nested relative paths, and an exact check of the ordered flux lists in all nine full continuum profiles. The tests also cover a narrow kinetic window containing only the 37th excited oscillator, opposite curvatures, signed Dirac truncations, anisotropic kinetic mixing, translated-cell magnetic phases and the two TBG rank selections and eight weak-field energy fits.
+The tests include a signed end-to-end scan with zero-field routing, a reload from the saved input in another working directory, a Wannier comparison replayed from a snapshot with nested relative paths, and an exact check of the ordered flux lists in all nine full continuum profiles. The tests also cover a narrow kinetic window containing only the 37th excited oscillator, opposite curvatures, signed Dirac truncations, anisotropic kinetic mixing, translated-cell magnetic phases and the two TBG rank selections and eight weak-field energy fits.
+
+A separate analytic test supplies a new two-component Hamiltonian on an oblique lattice through the public input format. The matrix multiplying Kx² + Ky² has eigenvalues 1 and 3 eV Å². The test compares ten sorted subbands at every sampled momentum to the folded free dispersions at zero field and the two Landau ladders at φ = ±2/3, including the two guiding-center states per level. [Analytic continuum test](../tests/test_custom_continuum.py)
 
 ## Representative magnetic energies
 
