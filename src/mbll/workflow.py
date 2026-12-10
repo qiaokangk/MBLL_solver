@@ -1,4 +1,4 @@
-"""Task dispatch and provenance for the single run_bloch_LL.py entry point."""
+"""Task dispatch and provenance for continuum solver runs."""
 import argparse
 from contextlib import nullcontext
 from dataclasses import asdict

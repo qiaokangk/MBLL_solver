@@ -6,9 +6,10 @@ import subprocess
 import sys
 import numpy as np
 import tomlkit
-from mbll.storage import save_json
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'src'))
+from mbll.storage import save_json
 
 
 def run(case, pair, output):
@@ -30,7 +31,7 @@ def run(case, pair, output):
     local.write_text(tomlkit.dumps(d))
     with (folder / 'run.log').open('w') as log:
         subprocess.run(
-            [sys.executable, '-m', 'mbll', 'compare', str(local), '--out', str(folder)],
+            [sys.executable, str(ROOT / 'solver.py'), 'compare', str(local), '--out', str(folder)],
             stdout=log,
             check=True,
         )

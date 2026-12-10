@@ -4,10 +4,13 @@ import argparse
 from dataclasses import replace
 from fractions import Fraction
 from pathlib import Path
+import sys
 import tomllib
 import numpy as np
 from threadpoolctl import threadpool_limits
 from scipy.linalg import eigvalsh
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from mbll.band_ranges import draw_band_ranges
 from mbll.calculation import build_solver
 from mbll.config import load_config, Selection

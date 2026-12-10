@@ -1,6 +1,6 @@
 # Example models
 
-Start with `mbll run cases/square/quick.toml` from the checkout root. Each continuum example has a `model.dat` Hamiltonian, a short `quick.toml` and a `paper.toml` for the full numerical settings. Both profiles use the same physical model. The case guides give the fluxes, meshes, basis cutoffs and available comparisons.
+Start with `python solver.py run cases/square/quick.toml` from the checkout root. Each continuum example has a `model.dat` Hamiltonian, a short `quick.toml` and a `paper.toml` for the full numerical settings. Both profiles use the same physical model. The case guides give the fluxes, meshes, basis cutoffs and available comparisons.
 
 | Example | Band group and optional calculations |
 |---|---|
@@ -14,4 +14,4 @@ Start with `mbll run cases/square/quick.toml` from the checkout root. Each conti
 | [AA-tSnSe₂, 3.89°](snse2_aa/README.md) | Anisotropic M-valley conduction pair with two Wannier orbitals |
 | [AB-tSnSe₂, 3.89°](snse2_ab/README.md) | M-valley conduction pair with stacking-dependent tunneling and two Wannier orbitals |
 
-For a tight-binding calculation directly from lattice hoppings, run `mbll triangular cases/anisotropic_triangular/quick.toml`. The input sets the along-chain and oblique hoppings for each model. [Anisotropic triangular tight binding](anisotropic_triangular/README.md)
+For a tight-binding calculation directly from lattice hoppings, run `python solver.py triangular cases/anisotropic_triangular/quick.toml`. The input sets the along-chain and oblique hoppings for each model. [Anisotropic triangular tight binding](anisotropic_triangular/README.md)

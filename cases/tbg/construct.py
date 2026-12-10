@@ -2,9 +2,12 @@
 
 import argparse
 from pathlib import Path
+import sys
 import tomllib
 import numpy as np
 from threadpoolctl import threadpool_limits
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'src'))
 from mbll.config import load_config
 from mbll.storage import save_text
 from mbll.tb.projection import export_w90, hopping_distances

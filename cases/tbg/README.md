@@ -9,12 +9,12 @@ The full profile uses a 24 × 24 reference magnetic mesh, q_max=50, the closed r
 Run from the repository root.
 
 ```sh
-mbll run cases/tbg/quick.toml
-mbll compare cases/tbg/quick.toml
+python solver.py run cases/tbg/quick.toml
+python solver.py compare cases/tbg/quick.toml
 python cases/tbg/construct.py cases/tbg/projection_quick.toml
 python tools/plot_orbitals.py cases/tbg/ten_sym/orbitals.npz
 python tools/plot_orbitals.py cases/tbg/clover/orbitals.npz
-mbll weak cases/tbg/weak_quick.toml
+python solver.py weak cases/tbg/weak_quick.toml
 python tools/valleys.py cases/tbg/quick.toml --symmetry tr
 python tools/spin_spectra.py cases/tbg/spin_quick.toml
 ```

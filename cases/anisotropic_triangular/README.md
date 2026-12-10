@@ -12,8 +12,8 @@ This nearest-neighbor model has one orbital per triangular cell. The real hoppin
 Run from the repository root.
 
 ```sh
-mbll triangular cases/anisotropic_triangular/quick.toml
-mbll triangular cases/anisotropic_triangular/paper.toml
+python solver.py triangular cases/anisotropic_triangular/quick.toml
+python solver.py triangular cases/anisotropic_triangular/paper.toml
 ```
 
 The quick calculation samples six fluxes. The full profile reads the 249 reduced fractions in `paper_fluxes.dat`, including zero and one, and uses a 401-point zero-field path and a 96 × 96 Brillouin-zone map. Each case writes an NPZ file with the path energies, torus dispersion, fluxes, band extrema, gap labels and open-orbit window, plus individual `*_path.png`, `*_dispersion.png` and `*_spectrum.png` figures under `out/quick/` or `out/paper/`.

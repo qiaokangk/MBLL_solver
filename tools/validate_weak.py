@@ -35,7 +35,8 @@ def validate(case, group, out, order, finite):
     local = folder / f'order{order}.toml'
     local.write_text(tomlkit.dumps(cfg))
     subprocess.run(
-        [sys.executable, '-m', 'mbll', 'weak', str(local), '--out', str(folder)], check=True
+        [sys.executable, str(ROOT / 'solver.py'), 'weak', str(local), '--out', str(folder)],
+        check=True,
     )
 
     report = {}

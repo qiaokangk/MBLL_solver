@@ -9,8 +9,8 @@ The full profile uses a 36 × 36 reference magnetic mesh, q_max=100, the closed 
 Run from the repository root.
 
 ```sh
-mbll run cases/kagome/quick.toml
-mbll compare cases/kagome/quick.toml
+python solver.py run cases/kagome/quick.toml
+python solver.py compare cases/kagome/quick.toml
 python tools/build_wannier.py cases/kagome/projection_quick.toml
 python tools/plot_orbitals.py cases/kagome/wannier/orbitals.npz
 ```

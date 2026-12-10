@@ -9,11 +9,11 @@ The full profile uses a 24 × 24 reference magnetic mesh, q_max=100, the closed 
 Run from the repository root.
 
 ```sh
-mbll run cases/square/quick.toml
-mbll compare cases/square/quick.toml
+python solver.py run cases/square/quick.toml
+python solver.py compare cases/square/quick.toml
 python tools/build_wannier.py cases/square/projection_quick.toml
 python tools/plot_orbitals.py cases/square/wannier/orbitals.npz
-mbll weak cases/square/weak_quick.toml
+python solver.py weak cases/square/weak_quick.toml
 ```
 
 Replace `quick` with `paper` in a profile name for the production calculation. The continuum outputs point energies and band extrema in `out/quick/data/spectrum.npz` and individual figures under `out/quick/figure/`. Peierls results are under `out/quick/comparison/`. Wannier construction writes a separate `out/projection_quick/` containing regenerated input files. Each weak profile has its own output folder with density coefficients, finite-field references and susceptibility figures.

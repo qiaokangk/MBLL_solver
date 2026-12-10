@@ -8,9 +8,11 @@ import sys
 
 import numpy as np
 import tomlkit
-from mbll.config import load_config
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'src'))
+from mbll.config import load_config
+
 INPUT = ROOT / 'cases/honeycomb/paper.toml'
 EA = 0.0761996424
 
@@ -38,8 +40,10 @@ def run_mesh(folder, fluxes, overrides=None):
     source = folder / 'honeycomb.toml'
     source.write_text(tomlkit.dumps(cfg))
     with (folder / 'validation.log').open('w') as log:
-        subprocess.run([sys.executable, '-m', 'mbll', 'run', str(source), '--out', str(folder)],
-                       stdout=log, check=True)
+        subprocess.run(
+            [sys.executable, str(ROOT / 'solver.py'), 'run', str(source), '--out', str(folder)],
+            stdout=log, check=True,
+        )
     return folder / 'data/spectrum.npz'
 
 

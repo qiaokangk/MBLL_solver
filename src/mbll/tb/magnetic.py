@@ -151,10 +151,7 @@ class _MagneticHamiltonianBuilder:
         try:
             from scipy import sparse
         except ImportError as error:
-            raise ImportError(
-                "'spectrum_window' mode requires SciPy; install it with "
-                "'python3 -m pip install scipy'."
-            ) from error
+            raise ImportError("'spectrum_window' mode requires SciPy.") from error
 
         k_phase = np.exp(
             1j

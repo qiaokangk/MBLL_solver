@@ -16,4 +16,4 @@ hopping = '''
 # tag = "wannier"            # Required seed. Reads tag_tb.dat and optional tag_wsvec.dat.
 # hopping_tolerance = 1e-12   # Magnitudes up to this threshold are discarded, eV. Default 1e-12.
 # Legacy model descriptors can contain band_path, n_k and [hofstadter].
-# mbll compare takes its flux and momentum sampling from the continuum input.
+# python solver.py compare takes its flux and momentum sampling from the continuum input.

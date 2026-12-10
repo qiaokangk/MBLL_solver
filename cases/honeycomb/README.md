@@ -13,8 +13,8 @@ The full input also refines selected fields with denominator up to eight. At φ=
 Run from the repository root.
 
 ```sh
-mbll run cases/honeycomb/quick.toml
-mbll compare cases/honeycomb/quick.toml
+python solver.py run cases/honeycomb/quick.toml
+python solver.py compare cases/honeycomb/quick.toml
 python tools/build_wannier.py cases/honeycomb/projection_quick.toml
 python tools/plot_orbitals.py cases/honeycomb/wannier/orbitals.npz
 python tools/validate_honeycomb.py --low-q

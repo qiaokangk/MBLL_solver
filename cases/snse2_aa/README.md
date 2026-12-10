@@ -9,11 +9,11 @@ The full profile uses a 12 × 96 reference magnetic mesh, q_max=50, the closed r
 Run from the repository root.
 
 ```sh
-mbll run cases/snse2_aa/quick.toml
-mbll compare cases/snse2_aa/quick.toml
+python solver.py run cases/snse2_aa/quick.toml
+python solver.py compare cases/snse2_aa/quick.toml
 python tools/build_wannier.py cases/snse2_aa/projection_quick.toml
 python tools/plot_orbitals.py cases/snse2_aa/wannier/orbitals.npz
-mbll weak cases/snse2_aa/weak_quick.toml
+python solver.py weak cases/snse2_aa/weak_quick.toml
 python tools/valleys.py cases/snse2_aa/quick.toml --symmetry c3 --map-size 8
 python tools/spin_spectra.py cases/snse2_aa/spin_quick.toml
 ```

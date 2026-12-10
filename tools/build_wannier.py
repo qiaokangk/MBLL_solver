@@ -2,10 +2,13 @@
 
 import argparse
 from pathlib import Path
+import sys
 import tomllib
 import numpy as np
 from scipy.linalg import eigh
 from threadpoolctl import threadpool_limits
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from mbll.config import load_config
 from mbll.storage import save_npz, save_text
 from mbll.tb.kramers_pair import local_doublet, trials, home_orbitals

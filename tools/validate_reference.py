@@ -41,8 +41,7 @@ def validate(name, work):
         subprocess.run(
             [
                 sys.executable,
-                '-m',
-                'mbll',
+                str(ROOT / 'solver.py'),
                 'compare' if compare else 'run',
                 str(local),
                 '--out',

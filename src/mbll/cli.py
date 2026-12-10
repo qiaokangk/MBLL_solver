@@ -8,8 +8,8 @@ from filelock import FileLock, Timeout
 from threadpoolctl import threadpool_limits
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(prog='mbll')
+def main(argv=None, *, prog='mbll'):
+    parser = argparse.ArgumentParser(prog=prog)
     commands = parser.add_subparsers(dest='command', required=True)
     descriptions = {
         'run': 'Compute continuum bands, spectra and enabled single-case figures',
@@ -64,4 +64,4 @@ def main(argv=None):
     except Timeout:
         parser.exit(1, f'Another calculation is writing to {output}\n')
     except (ValueError, OSError, ArithmeticError) as error:
-        parser.exit(1, f'mbll: {error}\n')
+        parser.exit(1, f'{parser.prog}: {error}\n')

@@ -2,9 +2,12 @@
 
 import argparse
 from pathlib import Path
+import sys
 import numpy as np
 from scipy.linalg import eigh, eigvalsh
 from threadpoolctl import threadpool_limits
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from mbll.config import load_config
 from mbll.plotting import _figure
 from mbll.sampling import magnetic_mesh, sample_path
