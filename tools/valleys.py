@@ -150,7 +150,7 @@ if __name__ == '__main__':
         '--chern-mesh', type=int, help='Compute the three highest +K valence-band Chern numbers'
     )
     parser.add_argument(
-        '--map-size', type=int, help='Compute the lowest conduction-pair map (paper: 48)'
+        '--map-size', type=int, help='Compute the lowest conduction-pair map on an N × N grid'
     )
     parser.add_argument(
         '--map-cutoff',

@@ -45,12 +45,17 @@ For honeycomb a 27 × 27 reference mesh gives an actual 9 × 9 mesh at q=3. It i
 A full run uses the model, flux list, oscillator cutoffs and magnetic meshes in the case's `paper.toml`. The comparison command computes the continuum spectrum and, when a compatible continuum run already exists in the same directory, reuses it.
 
 ```sh
-mbll run cases/square/paper.toml
-mbll compare cases/square/paper.toml
+mbll run cases/wse2/paper.toml
+for model in square triangular honeycomb kagome tbg mote2 snse2_aa snse2_ab
+do
+    mbll compare "cases/$model/paper.toml"
+done
 python tools/validate_honeycomb.py --low-q
 ```
 
-The errors below compare freshly computed energies with each method's own archived energies at the same signed flux, magnetic momentum and absolute band rank. The continuum comparison includes every stored rank at those momenta. All four scalar calculations produced individual spectrum figures and Wannier comparisons.
+The nine full profiles cover 3,793 case–flux pairs. Each scalar model has 513 fields. MoTe₂ and WSe₂ each have 497 fields from −1 to 1. TBG and the two SnSe₂ stackings each have 249 fields from 0 to 1. The profiles use the legacy flux scan. All nine runs route zero flux to the plane-wave solver.
+
+The errors below compare each method with its own archived energies at identical signed flux, magnetic momentum and absolute band rank. The full spectra contain 8,797,870 continuum energies. The comparison covers all 8,749,394 continuum energies on momenta shared with the archives, including every stored rank there.
 
 | Model | Fluxes | Continuum energies compared | Maximum continuum difference (eV) | Maximum Wannier–TB difference (eV) |
 |---|---:|---:|---:|---:|
@@ -58,10 +63,19 @@ The errors below compare freshly computed energies with each method's own archiv
 | Triangular | 513 | 53,464 | 2.99 × 10⁻¹⁴ | 1.39 × 10⁻¹⁷ |
 | Honeycomb | 513 | 53,052 | 3.06 × 10⁻¹⁴ | 3.33 × 10⁻¹⁶ |
 | Kagome | 513 | 160,392 | 3.31 × 10⁻¹⁴ | 9.99 × 10⁻¹⁶ |
+| TBG, 1.05° | 249 | 3,484,472 | 2.63 × 10⁻¹⁴ | 4.94 × 10⁻¹⁷ (ten-band), 2.60 × 10⁻¹⁸ (clover) |
+| AA-tMoTe₂ | 497 | 2,434,108 | 1.33 × 10⁻¹⁵ | 3.12 × 10⁻¹⁷ |
+| AA-tWSe₂ | 497 | 2,434,108 | 2.00 × 10⁻¹⁵ | — |
+| AA-tSnSe₂ | 249 | 67,812 | 4.28 × 10⁻¹⁵ | 8.67 × 10⁻¹⁸ |
+| AB-tSnSe₂ | 249 | 32,784 | 5.18 × 10⁻¹⁵ | 6.94 × 10⁻¹⁸ |
 
-For honeycomb, 438 fluxes have exactly the archived momentum grid. At the other 75 fluxes the band-edge comparison also measures the sampling difference. The largest shift is 12.28 meV at φ=2/7. The archived grid is 4 × 4. The selected 12 × 12 grid contains those points and gives the same extrema as independent 18 × 18, 24 × 24 and 36 × 36 runs. Across all 23 fractions with q ≤ 8 the selected meshes reproduce the band edges on a uniform 24 × 24 grid to within 10⁻⁸ eV. The full honeycomb spectrum contains 101,528 energies.
+Eight continuum models supply nine Wannier benchmarks. Across them, 558,898 Wannier energies could be compared at the same momenta and ranks as the archives. WSe₂ has a continuum-only benchmark. In TBG the ten-band and clover calculations selected identical continuum ranks, momenta and energies in all 32,784 rows. At φ=1/3 the central pair splits into six subbands. The RMS differences from MBLL over those six subbands and 64 momenta are 1.056882 meV for the ten-band model and 0.330011 meV for clover.
 
-The older honeycomb and kagome Wannier-gap tables retained gaps wider than 20 meV. The full profiles export all positive sampled gaps. At the same flux and filling the 5,243 assigned honeycomb and 6,832 assigned kagome integer labels in the archived gap-Chern tables agree. The current calculation also assigns labels to 241 and 191 previously unassigned entries, respectively.
+For honeycomb, 438 fluxes have exactly the archived momentum grid. At the other 75 fluxes the band-edge comparison also measures the sampling difference. The largest shift is 12.28 meV at φ=2/7. At that field the gap above the seventh subband is 25.897 meV on the archived 4 × 4 grid and 1.490 meV on the selected 12 × 12 grid. The latter contains the archived momenta and gives the same extrema as independent 18 × 18, 24 × 24 and 36 × 36 runs. Across all 23 fractions with q ≤ 8 the selected meshes reproduce the band edges on a uniform 24 × 24 grid to within 10⁻⁸ eV. The full honeycomb spectrum contains 101,528 energies.
+
+Across all nine spectra, 157,967 gaps wider than or equal to 10⁻⁸ eV occur at the same signed flux and filling in the displayed energy window of both runs. All 157,535 previously assigned gap-Chern labels agree. The current calculation assigns labels to a further 241 honeycomb and 191 kagome entries. The older honeycomb and kagome Wannier-gap tables retained gaps wider than 20 meV. The full profiles export all positive sampled gaps.
+
+Every run also reproduced the archived zero-field path, including every stored energy at every path point. The exported flux lists, oscillator counts per component, basis dimensions and actual momentum meshes agree with the inputs at every field. The spectrum figures were generated separately for each model.
 
 ## Oscillator cutoffs and Peierls phases
 
@@ -82,9 +96,13 @@ In TBG the positive-field counts are (92,93,92,93) and reverse within each layer
 mbll triangular cases/anisotropic_triangular/paper.toml
 python tools/valleys.py cases/snse2_aa/paper.toml --symmetry c3 --map-size 48 --map-cutoff 4.5 --saddle-fractions 0.0001 0.6526
 python tools/valleys.py cases/snse2_ab/paper.toml --symmetry c3 --map-size 48 --map-cutoff 4.5 --saddle-fractions 0.29065 0.29065
+python tools/valleys.py cases/wse2/paper.toml --symmetry tr --chern-mesh 24 --out out/wse2-chern-24
+python tools/valleys.py cases/wse2/paper.toml --symmetry tr --chern-mesh 48 --out out/wse2-chern-48
 ```
 
 All four triangular TB models ran at all 249 configured flux points. Each produces 5,456 band ranges. The largest edge difference from the reference archive is 8.89 × 10⁻¹⁶ t. The gap fractions, integer labels and links agree at every field. Open-orbit bandwidth fractions are 0, 0, 0.320000 and 0.661157. Both SnSe₂ 48 × 48 continuum maps agree point by point with the archived four bands. The velocity ratios are 4.33887586 (AA) and 1.51322621 (AB). The three-valley paths use a separate 6 G_min cutoff. The maximum path-energy difference is 9.52 × 10⁻¹⁵ eV.
+
+For AA-tWSe₂ the 24 × 24 and 48 × 48 zero-field meshes each give C = (+1, +1, +1) for the three highest +K valence bands and +3 for their combined subspace. The largest absolute plaquette phase decreases from 0.341 to 0.105 rad on refinement. All four Chern numbers differ from their archived values by at most 4.45 × 10⁻¹⁵. The full 300-point paths in both valleys agree with the archived energies to 6.22 × 10⁻¹⁴ eV.
 
 On the archived perturbative meshes, the second-order energy coefficients for square, triangular, MoTe₂ V1 and AA-SnSe₂ are −0.000851749906, 0.033376423938, −0.004546585681 and 0.004595120358 eV per cell, respectively. The largest difference over orders 0–2 is 2.18 × 10⁻¹⁶ eV per cell. For square, every 32 × 32 density coefficient through order six and each energy coefficient agrees with the archive on the reference installation. The largest integrated-charge coefficient difference is 9.52 × 10⁻¹⁴.
 
@@ -100,4 +118,6 @@ The quick profiles for all nine continuum models produced numerical spectra and 
 
 The production square Wannier construction ran on its 39 × 39 mesh with a 7 G_min disk and a hopping radius of 6a. The reconstruction gave the archived 25 bonds and the same center. Its energies at Γ, (0.21,−0.27) and (0.5,0.5) agree with the distributed Wannier model to 3.45 × 10⁻¹⁵ eV.
 
-The four scalar continuum and Wannier spectra, four triangular hopping scans, both SnSe₂ continuum maps and three-valley paths, and the square Wannier construction have been rerun at full size. The five moiré continuum scans and their available Wannier comparisons are being checked. Other production Wannier projections, full-field spin scans and complete high-order weak-field and direct-reference sweeps remain to be rerun.
+The full-size reruns cover all nine continuum spectra, their nine Wannier comparisons, the four triangular hopping scans, both SnSe₂ maps and three-valley paths, both WSe₂ Chern grids, and the square Wannier construction. The square spectrum and the refined honeycomb fields ran locally. A Mac Studio computed the other eight spectra, distributing independent fluxes for TBG and SnSe₂ before the normal solver assembled each spectrum. The largest TBG matrix had dimension 10,290 at φ=49/50, with oscillator counts (52, 53, 52, 53). All Wannier comparisons ran locally using the packaged hoppings and centers.
+
+The remaining full-size calculations are the other Wannier constructions, the spin-resolved flux scans, and the complete high-order weak-field and direct finite-field reference sweeps. Their quick profiles and the individual full-size checks described above have been run.
