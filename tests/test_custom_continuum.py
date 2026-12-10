@@ -24,14 +24,14 @@ cartesian weyl 0 8 2
 0 0 2 2 0.07 0
 """)
     config = case / 'input.toml'
-    config.write_text("""flavors = 2
+    config.write_text("""n_components = 2
 model_file = "kinetic.dat"
 [lattice]
 a1_A = [9.0, 0.0]
 a2_A = [2.5, 10.0]
 [basis]
-n_levels = 14
-flux_scale = 1
+n_ll_min = 14
+c_ll = 1
 [spectrum]
 enabled = true
 fluxes = [[-2,3], [0,1], [2,3]]

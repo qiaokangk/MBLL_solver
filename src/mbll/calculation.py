@@ -12,24 +12,24 @@ def _check_dimension(config, p, q, dimension, label):
                          f'solver.max_dimension={config.solver.max_dimension}')
 
 
-def build_solver(config, p, q, selection, *, n_levels=None, zero_cutoff=None, emit=None):
+def build_solver(config, p, q, selection, *, n_ll=None, zero_cutoff=None, emit=None):
     count = selection.count(q)
     if p == 0:
         if zero_cutoff is None:
             raise ValueError('The zero-field spectrum member requires a plane-wave cutoff')
-        dimension = config.model.flavors*len(circular_plane_waves(config.model.lattice, zero_cutoff)[0])
+        dimension = config.model.n_components*len(circular_plane_waves(config.model.lattice, zero_cutoff)[0])
         _check_dimension(config, p, q, dimension, 'plane-wave Hamiltonian')
         solver = PlaneWaveModel(config.model, zero_cutoff, bands=count or 1)
     else:
-        levels = config.basis.levels(p, q) if n_levels is None else n_levels
-        counts = config.basis.flavor_levels(p, q, config.model.flavors, n_levels=levels)
+        levels = config.basis.n_ll(p, q) if n_ll is None else n_ll
+        counts = config.basis.component_n_ll(p, q, config.model.n_components, n_ll=levels)
         dimension = abs(p)*sum(counts)
         _check_dimension(config, p, q, dimension, 'Fock Hamiltonian')
         if emit is not None:
-            emit(f'Constructing Fock Hamiltonian {p}/{q}: flavor levels={list(counts)}, dimension={dimension}')
+            emit(f'Constructing Fock Hamiltonian {p}/{q}: component levels={list(counts)}, dimension={dimension}')
         boundary = config.basis.boundary_filter
         solver = BlochLL(config.model, levels, p=p, q=q, bands=count or 1,
-                         flavor_levels=counts,
+                         component_n_ll=counts,
                          boundary_levels=boundary.boundary_levels if boundary is not None else None)
     count = selection.count(q, dimension=solver.dimension)
     if count is not None:
@@ -83,8 +83,8 @@ def diagnostics(solver, data):
                     plane_wave_count=len(solver.indices))
         info['boundary_definition'] = 'outer radial shell: cutoff-1 < |G|/G_min <= cutoff'
     else:
-        info['n_levels'] = solver.n_levels
-        info['flavor_levels'] = list(solver.flavor_levels)
+        info['n_ll'] = solver.n_ll
+        info['component_n_ll'] = list(solver.component_n_ll)
         info['boundary_levels'] = solver.boundary_levels
-        info['boundary_definition'] = f'last {solver.boundary_levels} Fock indices of each flavor'
+        info['boundary_definition'] = f'last {solver.boundary_levels} Fock indices of each component'
     return info

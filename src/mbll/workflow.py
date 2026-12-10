@@ -56,13 +56,13 @@ def plan(config):
     jobs = {}
     for name, t in (('band', config.band), ('zero_field_band', config.zero_field_band)):
         if t is not None:
-            jobs[name] = dict(p=t.p, q=t.q, n_levels=config.basis.levels(t.p, t.q) if t.p else None,
-                             flavor_levels=list(config.basis.flavor_levels(t.p, t.q, config.model.flavors)) if t.p else None,
+            jobs[name] = dict(p=t.p, q=t.q, n_ll=config.basis.n_ll(t.p, t.q) if t.p else None,
+                             component_n_ll=list(config.basis.component_n_ll(t.p, t.q, config.model.n_components)) if t.p else None,
                              basis_type='fock' if t.p else 'plane_wave',
                              n_k=t.n_k, k_points=(len(t.vertices)-1)*t.n_k)
             if t.p == 0:
                 jobs[name].update(plane_wave_cutoff=t.zero_field_cutoff,
-                                 dimension=config.model.flavors*len(circular_plane_waves(
+                                 dimension=config.model.n_components*len(circular_plane_waves(
                                      config.model.lattice, t.zero_field_cutoff)[0]))
     if config.spectrum is not None:
         jobs['spectrum'] = dict(flux_mode=config.spectrum.flux_mode, flux_pairs=[list(f) for f in config.spectrum.fluxes],
@@ -78,8 +78,8 @@ def plan(config):
                                   if config.spectrum.wannier_density_plot is not None else None),
             density_reference=config.spectrum.density_reference if config.spectrum.gap_threshold is not None else None,
             basis_type=['fock' if p else 'plane_wave' for p, q in config.spectrum.fluxes],
-            n_levels=[config.basis.levels(p, q) if p else None for p, q in config.spectrum.fluxes],
-            flavor_levels=[list(config.basis.flavor_levels(p, q, config.model.flavors)) if p else None
+            n_ll=[config.basis.n_ll(p, q) if p else None for p, q in config.spectrum.fluxes],
+            component_n_ll=[list(config.basis.component_n_ll(p, q, config.model.n_components)) if p else None
                            for p, q in config.spectrum.fluxes],
             k_mesh=[list(dict(config.spectrum.mesh_overrides).get((p,q),mesh_shape(q, config.spectrum.k_mesh, config.spectrum.k_mesh_min)))
                     for p, q in config.spectrum.fluxes])
@@ -89,7 +89,7 @@ def plan(config):
         if config.spectrum.chern_loop:
             jobs['chern_loop'] = dict(mesh_domain='full (b1/q,b2)', points=[
                 dict(**asdict(pt), block_dimensions=[block_dimension(b.model, b.basis, pt.p, pt.q,
-                     config.spectrum.zero_field_cutoff) for b in config.external_flavors])
+                     config.spectrum.zero_field_cutoff) for b in config.channels])
                 for pt in config.spectrum.chern_loop], selection=asdict(config.spectrum.selection))
     if config.lattice_plot is not None:
         jobs['lattice_plot'] = dict(p=config.lattice_plot.p, q=config.lattice_plot.q)
@@ -99,19 +99,19 @@ def plan(config):
             jobs['density'] = dict(asdict(task), basis_type='fock' if task.p else 'plane_wave',
                 full_mbz_points=task.q*task.k_mesh[0]*task.k_mesh[1],
                 block_dimensions=[block_dimension(b.model, b.basis, task.p, task.q, task.zero_field_cutoff)
-                                  for b in config.external_flavors])
+                                  for b in config.channels])
             jobs['density'].pop('perturbation')
         weak = task.perturbation
         if weak is not None:
             jobs[weak.task_name] = dict(asdict(weak), p=task.p, q=task.q, filling=task.filling,
                 grid_size=list(task.grid_size), basis_type='plane_wave',
                 block_dimensions=[block_dimension(b.model, b.basis, 0, 1, weak.cutoff)
-                                  for b in config.external_flavors])
+                                  for b in config.channels])
     if config.dos is not None:
         t = config.dos
         jobs['dos'] = dict(asdict(t), basis_type='plane_wave', primitive_band=1,
                           dimension=block_dimension(config.model, config.basis, 0, 1, t.cutoff))
-    if len(config.external_flavors) > 1:
+    if len(config.channels) > 1:
         for name in ('band', 'zero_field_band', 'spectrum'):
             if name not in jobs:
                 continue
@@ -119,12 +119,12 @@ def plan(config):
             fluxes = task.fluxes if name == 'spectrum' else [(task.p, task.q)]
             blocks = [dict(label=b.label, color=b.color, dimensions=[
                 block_dimension(b.model, b.basis, p, q, task.zero_field_cutoff) for p, q in fluxes])
-                for b in config.external_flavors]
-            for settings, b in zip(blocks, config.external_flavors):
-                settings['flavor_levels'] = [list(b.basis.flavor_levels(p, q, b.model.flavors)) if p else None
+                for b in config.channels]
+            for settings, b in zip(blocks, config.channels):
+                settings['component_n_ll'] = [list(b.basis.component_n_ll(p, q, b.model.n_components)) if p else None
                                               for p, q in fluxes]
-            jobs[name].pop('flavor_levels', None)
-            jobs[name]['external_flavors'] = blocks
+            jobs[name].pop('component_n_ll', None)
+            jobs[name]['channels'] = blocks
             jobs[name]['total_dimensions'] = [sum(dims) for dims in zip(*(b['dimensions'] for b in blocks))]
             if name != 'spectrum':
                 jobs[name]['dimension'] = jobs[name]['total_dimensions'][0]
@@ -166,11 +166,11 @@ def run(config, *, recompute=False):
                     units=dict(length='Angstrom', energy='eV'),
                     basis_type='fock' if uses_fock else 'plane_wave',
                     basis_policy=('kinetic energy window' if config.basis.energy_window else
-                                  'max(minimum, ceil(flux_scale*q/abs(p)))' if uses_fock
+                                  'max(n_ll_min, ceil(c_ll*q/abs(p)))' if uses_fock
                                   else 'circular zero-field plane-wave cutoff'),
                     boundary_plans=config.basis.boundary_plans,
-                    external_flavors=[dict(label=b.label, color=b.color, kinetic_probes=b.basis.probe_results, boundary_plans=b.basis.boundary_plans)
-                                      for b in config.external_flavors],
+                    channels=[dict(label=b.label, color=b.color, kinetic_probes=b.basis.probe_results, boundary_plans=b.basis.boundary_plans)
+                                      for b in config.channels],
                     threads=config.solver.threads,
                     max_dimension=config.solver.max_dimension,
                     plan=plan(config), results={}, outputs=[], resume_schema=SCHEMA,
@@ -191,11 +191,11 @@ def run(config, *, recompute=False):
         emit(f'Maximum Hamiltonian dimension: {config.solver.max_dimension}')
         if uses_fock:
             emit('Nonzero-field basis: FOCK')
-        for block in config.external_flavors:
+        for block in config.channels:
             for sign, boundary in block.basis.boundary_plans.items():
-                label = f'{block.label}, ' if len(config.external_flavors) > 1 else ''
+                label = f'{block.label}, ' if len(config.channels) > 1 else ''
                 emit(f'Fock boundary matching: {label}sign={sign:+d}, {boundary["method"]}, '
-                     f'flavor offsets={list(boundary["offsets"])}')
+                     f'component offsets={list(boundary["offsets"])}')
                 for attempt in boundary['attempts']:
                     emit(f'  Kinetic probe: N={attempt["probe_levels"]}, '
                          f'edge states={attempt["edge_states"]}, maximum boundary weight={attempt["maximum_weight"]:.3e}')

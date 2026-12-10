@@ -73,7 +73,7 @@ class SymmetryMesh:
         j=source[i]
         f=self.fl[rows]
         # Pull back the *periodic-gauge* plane wave. The difference of the two
-        # rotated Dirac origins is a flavor-dependent reciprocal translation.
+        # rotated Dirac origins is a component-dependent reciprocal translation.
         p=(self.k[i]+self.grow[rows])@self.b
         shift=self.kappa[bits[rows]]-self.kappa[f]@rot
         gs=(p@rot+shift)@np.linalg.inv(self.b)-self.k[j]

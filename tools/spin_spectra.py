@@ -65,16 +65,16 @@ def load_orbital_edges(path, cfg, case, pairs):
         if not np.array_equal(data['flux_pairs'], pairs):
             raise ValueError('The orbital archive must cover the complete parent labeling scan')
         parent = load_config(path.with_name('input.used.toml'))
-        if (len(parent.external_flavors) != 1 or model_signature(parent.model) != model_signature(cfg.model)
+        if (len(parent.channels) != 1 or model_signature(parent.model) != model_signature(cfg.model)
                 or parent.spectrum.zero_field_cutoff != cfg.spectrum.zero_field_cutoff):
             raise ValueError('The orbital archive must use the same continuum Hamiltonian and plane-wave cutoff')
         meshes, levels = [], []
         for p, q in pairs:
             meshes.append(dict(cfg.spectrum.mesh_overrides).get((p,q), mesh_shape(q, cfg.spectrum.k_mesh,
                                                                                   cfg.spectrum.k_mesh_min)))
-            levels.append(cfg.basis.flavor_levels(p, q, cfg.model.flavors) if p else (0,)*cfg.model.flavors)
+            levels.append(cfg.basis.component_n_ll(p, q, cfg.model.n_components) if p else (0,)*cfg.model.n_components)
         if not (np.array_equal(data['k_mesh_shapes'], meshes)
-                and np.array_equal(data['flavor_levels_per_flux'][:, 0], levels)):
+                and np.array_equal(data['component_n_ll_per_flux'][:, 0], levels)):
             raise ValueError('The orbital archive must use the selected meshes and oscillator cutoffs')
         edges = flux_groups(data['band_ranges'])
         dimensions = data['dimensions']

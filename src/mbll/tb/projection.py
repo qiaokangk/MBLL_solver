@@ -115,8 +115,8 @@ def _harmonic_gaussians(model, centers):
 def fractional_centers(config):
     name, text = config.model_source
     model = config.model
-    block = read_model_blocks(text, model.flavors, name)[0]['kinetic']
-    ii = np.arange(model.flavors)
+    block = read_model_blocks(text, model.n_components, name)[0]['kinetic']
+    ii = np.arange(model.n_components)
     coords = block['k0_inv_A'][ii,ii]
     cart = coords @ model.kinetic.directions(model.a2)
     return cart @ np.linalg.inv(model.lattice.reciprocal.T)

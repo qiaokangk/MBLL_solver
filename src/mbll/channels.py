@@ -4,11 +4,11 @@ import numpy as np
 from .config import block_dimension
 
 
-def block_selections(config, selection, p, q, cutoff, n_levels=None):
+def block_selections(config, selection, p, q, cutoff, n_ll=None):
     blocks = config.block_configs()
     if len(blocks) == 1 or selection.count(q) is None:
         return [(b, selection) for b in blocks]
-    dimensions = [block_dimension(b.model, b.basis, p, q, cutoff, n_levels) for b in blocks]
+    dimensions = [block_dimension(b.model, b.basis, p, q, cutoff, n_ll) for b in blocks]
     count = selection.count(q, dimension=sum(dimensions))
     if count > sum(dimensions):
         raise ValueError(f'At {p}/{q}, {count} requested bands exceed total dimension {sum(dimensions)}')
@@ -23,8 +23,8 @@ def merge_states(arrays, selection, q):
         values = arrays[0]
         shape = values['energy_eV'].shape
         return dict(energy_eV=values['energy_eV'], boundary_weight=values['boundary_weight'],
-                    external_flavor=np.broadcast_to(0, shape),
-                    flavor_band=np.broadcast_to(np.arange(shape[1]), shape),
+                    channel_index=np.broadcast_to(0, shape),
+                    channel_band=np.broadcast_to(np.arange(shape[1]), shape),
                     state_counts=np.full(shape[0], shape[1], dtype=int))
     energies = np.concatenate([a['energy_eV'] for a in arrays], axis=1)
     weights = np.concatenate([a['boundary_weight'] for a in arrays], axis=1)
@@ -35,7 +35,7 @@ def merge_states(arrays, selection, q):
     order = np.argsort(energies, axis=1, kind='stable')[:, :count]
     return dict(energy_eV=np.take_along_axis(energies, order, axis=1),
                 boundary_weight=np.take_along_axis(weights, order, axis=1),
-                external_flavor=ids[order], flavor_band=ranks[order],
+                channel_index=ids[order], channel_band=ranks[order],
                 state_counts=np.full(len(energies), order.shape[1], dtype=int))
 
 
@@ -43,17 +43,17 @@ def joint_diagnostics(config, infos, merged):
     if len(infos) == 1:
         return dict(infos[0])
     result = dict(infos[0])
-    result.pop('flavor_levels', None)
+    result.pop('component_n_ll', None)
     result.update(dimension=sum(i['dimension'] for i in infos),
-                  basis_order='direct sum in input external_flavor order',
+                  basis_order='direct sum in input channel order',
                   maximum_boundary_weight=float(merged['boundary_weight'].max(initial=0.)),
                   minimum_states_per_k=int(merged['state_counts'].min()),
                   maximum_states_per_k=int(merged['state_counts'].max()),
-                  external_flavors=[dict(info, label=f.label, color=f.color)
-                                    for f, info in zip(config.external_flavors, infos)])
+                  channels=[dict(info, label=ch.label, color=ch.color)
+                            for ch, info in zip(config.channels, infos)])
     return result
 
 
-def flavor_metadata(config):
-    return dict(external_flavor_labels=[f.label for f in config.external_flavors],
-                external_flavor_colors=[f.color for f in config.external_flavors])
+def channel_metadata(config):
+    return dict(channel_labels=[ch.label for ch in config.channels],
+                channel_colors=[ch.color for ch in config.channels])

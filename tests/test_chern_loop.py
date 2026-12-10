@@ -18,9 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.mark.parametrize('p', [2, -2])
 def test_physical_links_against_magnetic_cell_integral(p):
-    model = ContinuumModel('oblique', [8, 1], [2, 9], PolynomialKinetic.quadratic(1., flavors=2),
-                           FourierPotential(flavors=2))
-    solver = BlochLL(model, 3, p=p, q=5, flavor_levels=(3, 2))
+    model = ContinuumModel('oblique', [8, 1], [2, 9], PolynomialKinetic.quadratic(1., n_components=2),
+                           FourierPotential(n_components=2))
+    solver = BlochLL(model, 3, p=p, q=5, component_n_ll=(3, 2))
     mesh = (7, 11)
     apply = _transport(solver, mesh)
     rng = np.random.default_rng(17)
@@ -44,7 +44,7 @@ def test_physical_links_against_magnetic_cell_integral(p):
 def test_free_ll_branches_and_per_flux_resume(tmp_path):
     # Each complete LL has |p| folded partners and C=sign(p).
     points = [dict(p=p, q=q, nk1=12, nk2=16) for p, q in ((1, 4), (2, 3), (-2, 3))]
-    doc = dict(lattice=dict(a1_A=[10, 0], a2_A=[0, 10]), basis=dict(n_levels=8, flux_scale=0),
+    doc = dict(lattice=dict(a1_A=[10, 0], a2_A=[0, 10]), basis=dict(n_ll_min=8, c_ll=0),
                plot=dict(enabled=False), spectrum=dict(enabled=True, n_bands=7, k_mesh=[3, 3],
                fluxes=[[pt['p'], pt['q']] for pt in points], gap_chern=dict(enabled=True),
                chern_loop=dict(enabled=True, points=points)))
@@ -75,8 +75,8 @@ def test_free_ll_branches_and_per_flux_resume(tmp_path):
 
 def test_common_gaps_signed_top_and_off_scan_flux(tmp_path):
     source = tmp_path/'channels.toml'
-    source.write_text("""external_flavors=2
-external_flavor=[
+    source.write_text("""n_channels=2
+channel=[
   {kinetic={coefficient_eV_A2=1.0},potential={}},
   {kinetic={coefficient_eV_A2=2.2},potential={}},
 ]
@@ -84,8 +84,8 @@ external_flavor=[
 a1_A=[10,0]
 a2_A=[2,9]
 [basis]
-n_levels=4
-flux_scale=0
+n_ll_min=4
+c_ll=0
 [plot]
 enabled=false
 [spectrum]
@@ -129,7 +129,7 @@ def test_zero_field_sewing_and_unresolved_links(tmp_path):
     assert np.min(g['min_link_singular_value']) > .1
     # With only G=0, both plane-wave seams lose the entire Bloch frame.
     src = tmp_path/'zero.toml'
-    src.write_text("""flavors=2
+    src.write_text("""n_components=2
 [lattice]
 a1_A=[10,0]
 a2_A=[0,10]

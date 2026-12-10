@@ -5,7 +5,7 @@ import numpy as np
 from scipy.linalg import eigvalsh
 
 from .calculation import build_solver
-from .external import block_selections
+from .channels import block_selections
 from .form_factors import form_factor
 from .gap_chern import common_gap_edges
 from .model import BlochLL
@@ -36,7 +36,7 @@ def _transport(solver, mesh):
         def plane_wave(frame, axis, k, wrap):
             if not wrap:
                 return frame
-            cells = frame.reshape(len(solver.indices), solver.flavors, -1)
+            cells = frame.reshape(len(solver.indices), solver.n_components, -1)
             sewn = np.zeros_like(cells)
             left, right = shifts[axis]
             sewn[left] = cells[right]
@@ -48,8 +48,8 @@ def _transport(solver, mesh):
     transfers = [(-1/(q*mesh[0]), 0), (0, -1/mesh[1])]  # -dk in chemical reciprocal fractions
     factors = []
     for step in transfers:
-        f = form_factor(solver.geometry.zeta(step), solver.max_n_levels)
-        factors.append(solver.fock_basis.restrict(np.kron(f, np.eye(solver.flavors))))
+        f = form_factor(solver.geometry.zeta(step), solver.n_ll_max)
+        factors.append(solver.fock_basis.restrict(np.kron(f, np.eye(solver.n_components))))
 
     def magnetic(frame, axis, k, wrap):
         target = frame[sectors]
@@ -229,7 +229,7 @@ def run_chern_loop(config, emit=print, *, resume=None):
             blocks = [resume.signature('chern_loop', pt.p, pt.q, [], config=b, cutoff=task.zero_field_cutoff)
                       for b in config.block_configs()]
             sources = {f: resume.sources['src/'+f] for f in
-                       ('chern_loop.py', 'config.py', 'external.py', 'gap_chern.py', 'wannier.py')}
+                       ('chern_loop.py', 'config.py', 'channels.py', 'gap_chern.py', 'wannier.py')}
             signatures.append(dict(kind='chern_loop', **asdict(pt), blocks=blocks, sources=sources,
                                    reference=reference, n_bands=task.selection.n_bands,
                                    bands_per_cell=task.selection.bands_per_cell))
@@ -259,7 +259,7 @@ def run_chern_loop(config, emit=print, *, resume=None):
     packed.update({key: np.array([r[key] for r in results]) for key in
                    ('selected_bands', 'channel_dimensions', 'channel_selected_bands', 'channel_reference_bands')})
     packed.update(flux_pairs=[(pt.p, pt.q) for pt in points], k_mesh=[(pt.nk1, pt.nk2) for pt in points],
-                  density_reference=reference, channel_labels=[b.label for b in config.external_flavors])
+                  density_reference=reference, channel_labels=[b.label for b in config.channels])
     gaps = packed['gaps']
     names = GAP_COLUMNS.names
     paths = [save_npz(directory/'chern_loop.npz', **packed),

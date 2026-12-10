@@ -4,7 +4,7 @@ import numpy as np
 from .validation import integer, matrix
 
 
-def weyl_normal_coefficients(coefficients, magnetic_length, sign, flavors=1):
+def weyl_normal_coefficients(coefficients, magnetic_length, sign, n_components=1):
     """Eq. normal_ordered_HB0 for coefficients in (perp, parallel) axes.
 
     Returns L[(p,q)] multiplying (a†)^p a^q; p,q here are powers, not flux.
@@ -15,7 +15,7 @@ def weyl_normal_coefficients(coefficients, magnetic_length, sign, flavors=1):
     for (m1, m2), value in coefficients.items():
         m1, m2 = integer(m1, 'power', 0), integer(m2, 'power', 0)
         d = m1+m2
-        prefactor = matrix(value, flavors)*1j**m1*sign**m2/(np.sqrt(2)*magnetic_length)**d
+        prefactor = matrix(value, n_components)*1j**m1*sign**m2/(np.sqrt(2)*magnetic_length)**d
         for r in range(m1+1):
             for t in range(m2+1):
                 p, q = r+t, d-r-t
@@ -52,17 +52,17 @@ def normal_coefficients(kinetic, geometry):
     return result
 
 
-def oscillator_matrix(coefficients, n_levels, flavors=1):
+def oscillator_matrix(coefficients, n_ll, n_components=1):
     """Projection of infinite-space normal monomials, including the top row."""
-    n_levels = integer(n_levels, 'n_levels', 1)
-    blocks = np.zeros((n_levels, flavors, n_levels, flavors), complex)
+    n_ll = integer(n_ll, 'n_ll', 1)
+    blocks = np.zeros((n_ll, n_components, n_ll, n_components), complex)
     for (p, q), coefficient in coefficients.items():
         p, q = integer(p, 'creation power', 0), integer(q, 'annihilation power', 0)
-        value = matrix(coefficient, flavors)
+        value = matrix(coefficient, n_components)
         # Products of a few square roots avoid factorial overflow at n>=171.
-        for n in range(q, n_levels):
+        for n in range(q, n_ll):
             row = n-q+p
-            if row >= n_levels:
+            if row >= n_ll:
                 continue
             factor = 1.
             for j in range(q):
@@ -70,16 +70,16 @@ def oscillator_matrix(coefficients, n_levels, flavors=1):
             for j in range(1, p+1):
                 factor *= np.sqrt(n-q+j)
             blocks[row, :, n, :] += factor*value
-    return blocks.reshape(n_levels*flavors, n_levels*flavors)
+    return blocks.reshape(n_ll*n_components, n_ll*n_components)
 
 
-def kinetic_matrix(kinetic, geometry, n_levels):
-    return oscillator_matrix(normal_coefficients(kinetic, geometry), n_levels, kinetic.flavors)
+def kinetic_matrix(kinetic, geometry, n_ll):
+    return oscillator_matrix(normal_coefficients(kinetic, geometry), n_ll, kinetic.n_components)
 
 
-def has_chiral_flavor_symmetry(kinetic):
-    """Whether a diagonal flavor grading anticommutes with every kinetic term."""
-    graph = np.zeros((kinetic.flavors, kinetic.flavors), dtype=bool)
+def has_chiral_component_symmetry(kinetic):
+    """Whether a diagonal component grading anticommutes with every kinetic term."""
+    graph = np.zeros((kinetic.n_components, kinetic.n_components), dtype=bool)
     for term in kinetic.terms:
         coefficient = abs(term.coefficient)
         active = coefficient > 64*np.finfo(float).eps*coefficient.max(initial=0.)
@@ -87,7 +87,7 @@ def has_chiral_flavor_symmetry(kinetic):
             return False
         graph |= active | active.T
     colors = {}
-    for seed in range(kinetic.flavors):
+    for seed in range(kinetic.n_components):
         if seed in colors:
             continue
         colors[seed] = 1

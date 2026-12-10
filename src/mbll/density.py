@@ -75,20 +75,20 @@ def _fixed_filling_maps(config, points, xi1, xi2, emit):
     blocks = config.block_configs()
     def make_solver(block):
         return build_solver(block, task.p, task.q, Selection(), zero_cutoff=task.zero_field_cutoff)
-    # Retain at most one dense flavor solver across the energy and wavefunction passes.
+    # Retain at most one dense channel solver across the energy and wavefunction passes.
     single = make_solver(blocks[0]) if len(blocks) == 1 else None
     spectra = []
-    for flavor, block in zip(config.external_flavors, blocks):
+    for channel, block in zip(config.channels, blocks):
         solver = single or make_solver(block)
-        emit(f'Density energies for {flavor.label}: {len(points)} momenta, dimension {solver.dimension}')
+        emit(f'Density energies for {channel.label}: {len(points)} momenta, dimension {solver.dimension}')
         spectra.append(np.array([eigvalsh(solver.hamiltonian(k), driver='evr', overwrite_a=True)
                                  for k in points]))
         del solver
     occupations, interval = filling_occupations(spectra, task.filling, task.q)
     maps = []
-    for flavor, block, weights in zip(config.external_flavors, blocks, occupations):
+    for channel, block, weights in zip(config.channels, blocks, occupations):
         solver = single or make_solver(block)
-        emit(f'Density wavefunctions for {flavor.label}: {task.q} translation partners, '
+        emit(f'Density wavefunctions for {channel.label}: {task.q} translation partners, '
              f'{weights.sum()/(task.q*len(points)):.10g} electrons per cell')
         maps.append(block_density(solver, points, weights, xi1, xi2))
         del solver
@@ -131,7 +131,7 @@ def run_density(config, emit=print, *, resume=None):
         maps, counts, sums, interval = _fixed_filling_maps(config, points, xi1, xi2, emit)
         density = np.sum(maps, axis=0)
         bounds = np.asarray(interval, dtype=float)
-        save_npz(path, xi1=xi1, xi2=xi2, rho_per_A2=density, rho_by_flavor_per_A2=maps,
+        save_npz(path, xi1=xi1, xi2=xi2, rho_per_A2=density, rho_by_channel_per_A2=maps,
                  occupied_counts=counts, occupation_sums=sums, k_magnetic_fractional=points, p=task.p, q=task.q,
                  filling=task.filling, fermi_interval_eV=bounds, mu_eV=bounds.mean(),
                  a1_A=lattice.a1, a2_A=lattice.a2, calculation_signature=signature)

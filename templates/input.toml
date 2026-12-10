@@ -1,6 +1,4 @@
 # MBLL continuum input. A commented value illustrates an optional or mutually exclusive setting.
-# Earlier inputs can keep flavors, external_flavors, [[external_flavor]], and the LL keys n_levels and flux_scale.
-# Use one spelling per setting. In [band.convergence], the old n_levels list is now called n_ll.
 name = "Square scalar potential"  # String. Default is the case directory name.
 n_components = 1  # Dimension M of the kinetic and Fourier matrices in each channel. Default 1.
 model_file = "model.dat"  # External sparse model. Path relative to this input. Omit for an inline model.
@@ -33,7 +31,7 @@ a2_A = [0.0, 10.0]  # Required second Cartesian primitive vector, Angstrom.
 # imag_eV = 0.0                # omitted real/imag part is zero
 # add_conjugate = true         # default false; only for G != 0; explicitly supply partners otherwise
 # [[channel]]                  # repeat in block order; model_file supports label/color metadata
-# label = "Valley 1"           # default Flavor 1, Flavor 2, ...
+# label = "Valley 1"           # default Channel 1, Channel 2, ...
 # color = "black"              # any Matplotlib color, default black
 # Inline independent blocks put kinetic and potential under each [[channel]].
 # Use [channel.kinetic], [[channel.kinetic.terms]],

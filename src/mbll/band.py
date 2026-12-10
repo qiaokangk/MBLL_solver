@@ -5,7 +5,7 @@ from .sampling import sample_path, magnetic_coordinates
 from .calculation import build_solver, solve_points, diagnostics
 from .storage import save_npz, save_json, save_table
 from .resume import selected_diagnostics
-from .external import block_selections, merge_states, joint_diagnostics, flavor_metadata
+from .channels import block_selections, merge_states, joint_diagnostics, channel_metadata
 
 
 def run_band(config, emit=print, *, resume=None):
@@ -13,14 +13,14 @@ def run_band(config, emit=print, *, resume=None):
     return calculate_band(config, task, f'band_p{task.p}_q{task.q}', emit, resume=resume)
 
 
-_BASIS_ARRAYS = ('flavor_levels', 'fock_basis_indices', 'first_k_fock_coefficients',
+_BASIS_ARRAYS = ('component_n_ll', 'fock_basis_indices', 'first_k_fock_coefficients',
                  'reciprocal_indices', 'plane_wave_cutoff', 'plane_wave_cutoff_radius_inv_A',
                  'shortest_reciprocal_length_inv_A')
 
 
-def _grid(config, task, points, emit, resume, name, *, n_levels=None, block_id=None):
+def _grid(config, task, points, emit, resume, name, *, n_ll=None, block_id=None):
     signature = None if resume is None else resume.signature('band', task.p, task.q, points,
-        cutoff=task.zero_field_cutoff, n_levels=n_levels, config=config)
+        cutoff=task.zero_field_cutoff, n_ll=n_ll, config=config)
     cached = None if resume is None else resume.load(signature, task.selection, task.q)
     if cached is not None:
         arrays, meta = cached
@@ -33,13 +33,13 @@ def _grid(config, task, points, emit, resume, name, *, n_levels=None, block_id=N
         info = selected_diagnostics(meta['info'], data['boundary_weight'], np.isfinite(data['energy_eV']))
         emit(f'Reuse {name}: p/q={task.p}/{task.q}, {len(points)} k points, '
              f'{count} bands, {resume.checkpoint_description(signature, info)}')
-        resume.event(name, task.p, task.q, True, n_levels=n_levels, block_id=block_id)
+        resume.event(name, task.p, task.q, True, n_ll=n_ll, block_id=block_id)
         return data, extra, info, signature, True
     solver = build_solver(config, task.p, task.q, task.selection, zero_cutoff=task.zero_field_cutoff,
-                          n_levels=n_levels, emit=emit)
-    basis_label = f'{solver.basis.upper()}, N_Fock={solver.n_levels}' if task.p else f'PW radius={solver.cutoff:g} G_min, N_G={len(solver.indices)}'
+                          n_ll=n_ll, emit=emit)
+    basis_label = f'{solver.basis.upper()}, N_LL={solver.n_ll}' if task.p else f'PW radius={solver.cutoff:g} G_min, N_G={len(solver.indices)}'
     if task.p:
-        basis_label += f', flavor levels={list(solver.flavor_levels)}'
+        basis_label += f', component levels={list(solver.component_n_ll)}'
     emit(f'Band {task.p}/{task.q}: {len(points)} k points, {basis_label}, dimension={solver.dimension}')
     data = solve_points(solver, points, task.selection, task.q,
         progress=lambda done, total: emit(f'Band progress: {done}/{total}'))
@@ -48,7 +48,7 @@ def _grid(config, task, points, emit, resume, name, *, n_levels=None, block_id=N
     info = diagnostics(solver, data)
     extra = {}
     if task.p:
-        extra.update(flavor_levels=np.asarray(solver.flavor_levels),
+        extra.update(component_n_ll=np.asarray(solver.component_n_ll),
                      fock_basis_indices=solver.fock_basis.indices)
     if task.p == 0:
         extra.update(reciprocal_indices=solver.indices, plane_wave_cutoff=solver.cutoff,
@@ -56,21 +56,21 @@ def _grid(config, task, points, emit, resume, name, *, n_levels=None, block_id=N
                      shortest_reciprocal_length_inv_A=solver.shortest_reciprocal_length)
     if resume is not None:
         resume.save(signature, dict(data, **extra), info, task.selection)
-        resume.event(name, task.p, task.q, False, n_levels=n_levels, block_id=block_id)
+        resume.event(name, task.p, task.q, False, n_ll=n_ll, block_id=block_id)
     return data, extra, info, signature, False
 
 
-def _path_grid(config, task, points, emit, resume, name, n_levels=None):
-    blocks = block_selections(config, task.selection, task.p, task.q, task.zero_field_cutoff, n_levels)
+def _path_grid(config, task, points, emit, resume, name, n_ll=None):
+    blocks = block_selections(config, task.selection, task.p, task.q, task.zero_field_cutoff, n_ll)
     results = []
     for i, (block, selection) in enumerate(blocks):
         if len(blocks) > 1:
-            emit(f'Band external flavor {i}: {config.external_flavors[i].label}')
+            emit(f'Band channel {i}: {config.channels[i].label}')
         results.append(_grid(block, replace(task, selection=selection), points, emit, resume, name,
-                             n_levels=n_levels, block_id=i))
+                             n_ll=n_ll, block_id=i))
     merged = merge_states([r[0] for r in results], task.selection, task.q)
     info = joint_diagnostics(config, [r[2] for r in results], merged)
-    extra = flavor_metadata(config)
+    extra = channel_metadata(config)
     for i, (data, basis, _, _, _) in enumerate(results):
         suffix = '' if len(results) == 1 else f'_{i}'
         extra['first_k_vectors'+suffix] = data['first_k_vectors']
@@ -85,21 +85,21 @@ def calculate_band(config, task, stem, emit=print, *, resume=None):
     points, distance, indices = sample_path(task.vertices,
         config.model.lattice.spectral_reciprocal(task.q), task.n_k)
     segment_starts = np.arange(len(task.vertices)-1)*task.n_k
-    levels = [None, *task.convergence_levels]
+    levels = [None, *task.convergence_n_ll]
     signatures = [] if resume is None else [resume.signature('band', task.p, task.q, points,
-        cutoff=task.zero_field_cutoff, n_levels=n, config=b) for n in levels for b in config.block_configs()]
+        cutoff=task.zero_field_cutoff, n_ll=n, config=b) for n in levels for b in config.block_configs()]
     if resume is not None:
         resume.prepare(name, signatures, emit)
     view = None if resume is None else resume.view_signature(name, dict(
         grids=signatures, selection=asdict(task.selection), labels=task.labels,
-        plot_window=task.plot_window, convergence=task.convergence_levels))
+        plot_window=task.plot_window, convergence=task.convergence_n_ll))
     previous = None if resume is None else resume.previous_view(name, view)
     if previous is not None:
         info = previous[1]
         info['resume'] = dict(reused_grids=len(signatures), calculated_grids=0)
         for n in levels:
-            for i in range(len(config.external_flavors)):
-                resume.event(name, task.p, task.q, True, n_levels=n, block_id=i)
+            for i in range(len(config.channels)):
+                resume.event(name, task.p, task.q, True, n_ll=n, block_id=i)
         emit(f'Reuse {name} exports and figures: parameters unchanged')
         return previous[0], info
     data, extra, info, reuse_flags = _path_grid(config, task, points, emit, resume, name)
@@ -109,15 +109,15 @@ def calculate_band(config, task, stem, emit=print, *, resume=None):
                 selection='all retained bands' if task.selection.n_bands is None else 'lowest n_bands',
                 band_index='zero-based global sorted rank')
     info.pop('convergence_error_to_finest_eV', None)
-    if task.convergence_levels:
-        counts = [info['n_levels'], *task.convergence_levels]
+    if task.convergence_n_ll:
+        counts = [info['n_ll'], *task.convergence_n_ll]
         energies = [data['energy_eV']]
-        for n in task.convergence_levels:
+        for n in task.convergence_n_ll:
             values, _, _, fine_reused = _path_grid(config, task, points, emit, resume, name, n)
             energies.append(values['energy_eV'])
             reuse_flags.extend(fine_reused)
         errors = [float(np.max(abs(e-energies[-1]))) for e in energies]
-        extra.update(convergence_n_levels=np.array(counts), convergence_energy_eV=np.array(energies),
+        extra.update(convergence_n_ll=np.array(counts), convergence_energy_eV=np.array(energies),
                      convergence_error_to_finest_eV=np.array(errors))
         info['convergence_error_to_finest_eV'] = dict(zip(map(str, counts), errors))
         emit(f'Band cutoff comparison: primary vs finest = {errors[0]:.3e} eV')
@@ -141,7 +141,7 @@ def calculate_band(config, task, stem, emit=print, *, resume=None):
     if config.plot.enabled:
         from .plotting import plot_band
         paths.extend(plot_band(config, task, distance, indices, data['energy_eV'], stem,
-                               block_ids=data['external_flavor'], local_ranks=data['flavor_band']))
+                               block_ids=data['channel_index'], local_ranks=data['channel_band']))
     if resume is not None:
         resume.finish_view(name, view, paths, info)
     emit(f'Band maximum boundary weight = {info["maximum_boundary_weight"]:.3e}')

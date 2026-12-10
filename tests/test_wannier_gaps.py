@@ -148,8 +148,8 @@ def test_thresholded_archive_and_export_reuse(tmp_path):
 
 def test_direct_sum_archive_uses_complete_channel_edges(tmp_path):
     source = tmp_path/'channels.toml'
-    source.write_text("""external_flavors = 2
-external_flavor = [
+    source.write_text("""n_channels = 2
+channel = [
     {kinetic={coefficient_eV_A2=1.0}, potential={}},
     {kinetic={coefficient_eV_A2=2.0}, potential={}},
 ]
@@ -157,8 +157,8 @@ external_flavor = [
 a1_A=[15,0]
 a2_A=[0,15]
 [basis]
-n_levels=8
-flux_scale=1
+n_ll_min=8
+c_ll=1
 [spectrum]
 enabled=true
 fluxes=[[1,3],[1,2],[1,1]]
@@ -192,6 +192,14 @@ enabled=false
         archive_gap_data(cfg, cfg.spectrum, old)
     restored = archive_gap_data(replace(cfg, input_path=out/source.name), cfg.spectrum, old)
     np.testing.assert_array_equal(restored['gap_chern'], g)
+
+    combined = {key: data[key] for key in ('flux', 'energy_eV', 'band_ranges')}
+    for draw in (plotting.draw_spectrum_points, plotting.draw_spectrum_ranges):
+        fig, ax = plotting._figure()
+        draw(ax, cfg, cfg.spectrum, combined)
+        assert len(ax.collections) == 1
+        assert ax.get_legend() is None
+        fig.clear()
 
 
 def test_spin_intersections_and_zoom_filters(monkeypatch):

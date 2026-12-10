@@ -3,7 +3,7 @@ import numpy as np
 from .zero_field import PlaneWaveModel
 from .plane_wave_basis import circular_plane_waves
 from .geometry import LLGeometry
-from .kinetic import kinetic_matrix, has_chiral_flavor_symmetry
+from .kinetic import kinetic_matrix, has_chiral_component_symmetry
 from .fock_basis import FockBasis
 
 
@@ -20,7 +20,7 @@ def reference_from_record(config, record, reference):
         return 0., 1
     if reference == 'top':
         return float(record['dimension']), -1
-    if has_chiral_flavor_symmetry(config.model.kinetic):
+    if has_chiral_component_symmetry(config.model.kinetic):
         return record['dimension']/2, 1
     p, q = record['p'], record['q']
     if not p:
@@ -30,7 +30,7 @@ def reference_from_record(config, record, reference):
             model.lattice.reciprocal @ g, model.a2)) for g in indices])
     else:
         geometry = LLGeometry(config.model.a1, config.model.a2, p, q)
-        counts = record.get('flavor_levels', [record['n_levels']]*config.model.flavors)
+        counts = record.get('component_n_ll', [record['n_ll']]*config.model.n_components)
         basis = FockBasis(counts)
         energies = np.linalg.eigvalsh(basis.restrict(kinetic_matrix(config.model.kinetic, geometry, basis.maximum)))
     return _neutral_count(energies, abs(p) if p else 1)
@@ -45,7 +45,7 @@ def filling_reference(solver, reference):
 
     # Chiral symmetry pairs positive and negative kinetic energies. Including
     # half of every zero mode gives exactly half the retained dimension.
-    if has_chiral_flavor_symmetry(solver.model.kinetic):
+    if has_chiral_component_symmetry(solver.model.kinetic):
         return solver.dimension/2, 1
     if isinstance(solver, PlaneWaveModel):
         kinetic = solver.model.kinetic

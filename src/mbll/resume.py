@@ -9,7 +9,6 @@ import numpy as np
 from .config import load_config
 from .sampling import magnetic_mesh, mesh_shape, parse_path, sample_path
 from .storage import save_npz, save_json
-from .validation import LEGACY_INPUT_KEYS
 
 
 SCHEMA = 1
@@ -36,20 +35,20 @@ def _matrix(a):
 
 def model_signature(model):
     return digest(dict(a1=np.asarray(model.a1, float).tolist(), a2=np.asarray(model.a2, float).tolist(),
-        flavors=model.flavors, frame=model.kinetic.frame,
+        n_components=model.n_components, frame=model.kinetic.frame,
         kinetic=[(t.word, _matrix(t.coefficient)) for t in sorted(model.kinetic.terms, key=lambda t: t.word)],
         potential=[(g, _matrix(v)) for g, v in sorted(model.potential.coefficients.items()) if np.any(v)]))
 
 
-def calculation_signature(config, kind, p, q, points, sources, *, cutoff=None, n_levels=None):
+def calculation_signature(config, kind, p, q, points, sources, *, cutoff=None, n_ll=None):
     names = COMMON_SOURCES + (MAGNETIC_SOURCES if p else ZERO_SOURCES)
     signature = dict(schema=SCHEMA, kind=kind, model=model_signature(config.model), p=p, q=q,
                      points=np.asarray(points, float).tolist(),
                      sources={name: sources.get('src/'+name) for name in names})
     if p:
         signature.update(basis='fock',
-            n_levels=config.basis.levels(p, q) if n_levels is None else n_levels,
-            flavor_levels=list(config.basis.flavor_levels(p, q, config.model.flavors, n_levels=n_levels)),
+            n_ll=config.basis.n_ll(p, q) if n_ll is None else n_ll,
+            component_n_ll=list(config.basis.component_n_ll(p, q, config.model.n_components, n_ll=n_ll)),
             boundary_filter=asdict(config.basis.boundary_filter) if config.basis.boundary_filter else None)
     else:
         signature.update(basis='plane_wave', cutoff=float(cutoff))
@@ -58,10 +57,8 @@ def calculation_signature(config, kind, p, q, points, sources, *, cutoff=None, n
 
 def _flatten(value, prefix=''):
     if isinstance(value, dict):
-        aliases = LEGACY_INPUT_KEYS.get(prefix or 'root', {})
         flattened = {}
-        for name, child in value.items():
-            key = aliases.get(name, name)
+        for key, child in value.items():
             flattened.update(_flatten(child, f'{prefix}.{key}' if prefix else key))
         return flattened
     if isinstance(value, list):
@@ -199,9 +196,9 @@ class Resume:
         if self.force:
             emit('Resume: --recompute requested, bypassing numerical checkpoints')
 
-    def signature(self, kind, p, q, points, *, cutoff=None, n_levels=None, config=None):
+    def signature(self, kind, p, q, points, *, cutoff=None, n_ll=None, config=None):
         return calculation_signature(config or self.config, kind, p, q, points, self.sources,
-                                     cutoff=cutoff, n_levels=n_levels)
+                                     cutoff=cutoff, n_ll=n_ll)
 
     def path(self, signature):
         return self.directory/'cache'/f'{signature["kind"]}_p{signature["p"]}_q{signature["q"]}_{digest(signature)[:24]}.npz'
@@ -209,10 +206,10 @@ class Resume:
     def checkpoint_description(self, signature, info):
         basis = 'PW' if signature['p'] == 0 else info['basis_type'].upper()
         details = [f'basis={basis}', f'dimension={info["dimension"]}']
-        if 'n_levels' in info:
-            details.append(f'N_Fock={info["n_levels"]}')
-        if 'flavor_levels' in info:
-            details.append(f'flavor levels={info["flavor_levels"]}')
+        if 'n_ll' in info:
+            details.append(f'N_LL={info["n_ll"]}')
+        if 'component_n_ll' in info:
+            details.append(f'component levels={info["component_n_ll"]}')
         path = self.path(signature).relative_to(self.config.input_path.parent)
         return ', '.join([*details, f'cache={path}'])
 
@@ -227,8 +224,8 @@ class Resume:
         points, _, _ = sample_path(task.vertices,
             config.model.lattice.spectral_reciprocal(task.q), task.n_k)
         return [self.signature('band', task.p, task.q, points,
-            cutoff=task.zero_field_cutoff, n_levels=n, config=b)
-            for n in (None, *task.convergence_levels) for b in config.block_configs()]
+            cutoff=task.zero_field_cutoff, n_ll=n, config=b)
+            for n in (None, *task.convergence_n_ll) for b in config.block_configs()]
 
     def _prune_checkpoints(self, emit):
         keep = {path for paths in self.state['checkpoints'].values() for path in paths}
@@ -300,14 +297,14 @@ class Resume:
         save_npz(self.path(signature), **arrays, cache_metadata=json.dumps(meta, allow_nan=False))
         return arrays, meta
 
-    def event(self, task, p, q, reused, *, n_levels=None, block_id=None):
-        event = dict(task=task, p=p, q=q, action='reuse' if reused else 'calculate', n_levels=n_levels)
-        if block_id is not None and len(self.config.external_flavors) > 1:
-            event['external_flavor'] = block_id
+    def event(self, task, p, q, reused, *, n_ll=None, block_id=None):
+        event = dict(task=task, p=p, q=q, action='reuse' if reused else 'calculate', n_ll=n_ll)
+        if block_id is not None and len(self.config.channels) > 1:
+            event['channel_index'] = block_id
         self.events.append(event)
 
     def view_signature(self, name, value):
-        files = ('plotting.py', 'plot_style.py', 'band.py' if name in ('band', 'zero_field_band') else 'spectrum.py', 'wannier.py', 'external.py')
+        files = ('plotting.py', 'plot_style.py', 'band.py' if name in ('band', 'zero_field_band') else 'spectrum.py', 'wannier.py', 'channels.py')
         if name == 'spectrum':
             files += ('wannier_density.py', 'gap_chern.py', 'band_ranges.py', 'chern_key.py', 'chern_spectrum.py')
         if name in ('density', 'density_perturbation', 'density_convergence', 'density_increments', 'dos'):
@@ -315,26 +312,8 @@ class Resume:
         if name == 'spectrum_dos':
             files = ('spectrum_dos.py', 'spectrum_dos_plot.py', 'plotting.py', 'plot_style.py', 'band_ranges.py')
         return digest(dict(value=value, name=self.config.model.name, plot=asdict(self.config.plot),
-                           external_flavors=[(b.label, b.color) for b in self.config.external_flavors],
+                           channels=[(b.label, b.color) for b in self.config.channels],
                            sources={f: self.sources.get('src/'+f) for f in files}))
-
-    def rename_range_exports(self):
-        """Move previous, solver-owned band-edge files when their new names are free."""
-        names = {'data/spectrum_ranges.dat': 'data/hofstadter_bands.dat'}
-        if len(self.config.external_flavors) > 1:
-            names['data/spectrum_external_ranges.dat'] = 'data/hofstadter_bands_by_flavor.dat'
-        if self.config.plot.enabled:
-            for ext in ('png', 'pdf'):
-                names[f'figure/spectrum_ranges.{ext}'] = f'figure/hofstadter_bands.{ext}'
-        old_outputs = names.keys() & self.state['tasks'].get('spectrum', {}).get('outputs', ())
-        if not old_outputs:
-            return
-        for old in old_outputs:
-            source, target = self.directory.parent / old, self.directory.parent / names[old]
-            if (source.is_file() and not source.is_symlink()
-                    and not target.exists() and not target.is_symlink()):
-                source.rename(target)
-        self.begin_view('spectrum')
 
     def previous_view(self, name, signature):
         state = self.state['tasks'].get(name)
@@ -378,7 +357,7 @@ class Resume:
         except (ValueError, OSError):
             emit('Resume: previous input schema cannot be read, starting new checkpoints')
             return
-        if len(old.external_flavors) > 1:
+        if len(old.channels) > 1:
             return  # A joint export cannot be imported as a single-block checkpoint.
         hashes = previous.get('source_sha256', {})
         def compatible(p):

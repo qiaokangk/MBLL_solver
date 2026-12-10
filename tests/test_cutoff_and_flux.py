@@ -51,12 +51,12 @@ def test_window_and_complete_cli(tmp_path, monkeypatch):
     with np.load(tmp_path / 'data/spectrum.npz') as a:
         assert str(a['flux_mode']) == 'complete'
         np.testing.assert_array_equal(a['flux_pairs'], [[-1, 3], [0, 1], [1, 3]])
-        actual = a['n_levels_per_flux']
+        actual = a['n_ll_per_flux']
         assert actual[0] == actual[2] > 0 and actual[1] == 0
         assert a['dimensions'][1] > 1
-        np.testing.assert_array_equal(a['flavor_levels_per_flux'][:, 0, 0], actual)
+        np.testing.assert_array_equal(a['component_n_ll_per_flux'][:, 0, 0], actual)
     replay = load_config(tmp_path / 'data/input.used.toml')
-    assert replay.model.flavors == 1
+    assert replay.model.n_components == 1
     main(['run', str(source), '--out', str(tmp_path)])
     assert all(
         e['action'] == 'reuse'
@@ -75,22 +75,22 @@ def test_window_and_complete_cli(tmp_path, monkeypatch):
 )
 def test_interacting_subbands_and_gaps(case, low, high, pad, tol):
     cfg = load_config(ROOT / 'cases' / case / 'full.toml')
-    basis = BasisConfig(n_levels=8, energy_window=EnergyWindow(low, high, pad, 1e-8, 1e-8, 700))
+    basis = BasisConfig(n_ll_min=8, energy_window=EnergyWindow(low, high, pad, 1e-8, 1e-8, 700))
     cfg = replace(cfg, basis=basis)
     with threadpool_limits(1):
         basis.prepare(cfg.model, [(-1, 3), (1, 3)], cfg.solver.max_dimension)
         for p in (-1, 1):
-            count = basis.levels(p, 3)
-            flavors = basis.flavor_levels(p, 3, cfg.model.flavors)
+            count = basis.n_ll(p, 3)
+            component_counts = basis.component_n_ll(p, 3, cfg.model.n_components)
             report = basis.probe_results[f'{p}/3']
             assert report['kinetic_states'] != count and report['tail_weight'] <= 1e-8
             if case == 'tbg':
-                assert tuple(n - count for n in flavors) == (
+                assert tuple(n - count for n in component_counts) == (
                     (0, 1, 0, 1) if p > 0 else (1, 0, 1, 0)
                 )
             grids = []
             for truncation in (count, count + 24):
-                solver = build_solver(cfg, p, 3, Selection(), n_levels=truncation)
+                solver = build_solver(cfg, p, 3, Selection(), n_ll=truncation)
                 levels = []
                 for k in ((0.0, 0.0), (0.2, -0.1)):
                     e = np.linalg.eigvalsh(solver.hamiltonian(k))
@@ -117,7 +117,7 @@ def test_interacting_subbands_and_gaps(case, low, high, pad, tol):
 
 def test_one_sided_unbounded_dirac():
     cfg = load_config(ROOT / 'cases/tbg/full.toml')
-    basis = BasisConfig(n_levels=8, energy_window=EnergyWindow(None, 0.05, 0.0, 1e-8, 1e-8, 80))
+    basis = BasisConfig(n_ll_min=8, energy_window=EnergyWindow(None, 0.05, 0.0, 1e-8, 1e-8, 80))
     with pytest.raises(ValueError, match='kinetic tail'):
         basis.prepare(cfg.model, [(1, 3)])
 
@@ -128,12 +128,12 @@ def test_narrow_window_at_high_oscillator_index():
     n = 37
     energy = 3.80998212 * (2 * n + 1) * 2 * np.pi / 300
     basis = BasisConfig(
-        n_levels=2,
+        n_ll_min=2,
         energy_window=EnergyWindow(energy - 0.0001, energy + 0.0001, 0.0, 1e-8, 1e-8, 250),
     )
     basis.prepare(model, [(1, 3)])
     assert basis.probe_results['1/3']['kinetic_states'] == 1
-    assert basis.levels(1, 3) >= n + 1
+    assert basis.n_ll(1, 3) >= n + 1
 
 
 def test_nested_model_and_comparison_paths_survive_snapshot(tmp_path, monkeypatch):

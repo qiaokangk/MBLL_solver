@@ -4,7 +4,7 @@ from pathlib import Path
 import numpy as np
 
 
-def read_model_blocks(text, flavors, filename):
+def read_model_blocks(text, n_components, filename):
     rows = ((n, line.split('#', 1)[0].split()) for n, line in enumerate(text.splitlines(), 1))
     rows = ((n, fields) for n, fields in rows if fields)
     line = 0
@@ -21,13 +21,13 @@ def read_model_blocks(text, flavors, filename):
 
     def indices(a, b):
         i, j = int(a) - 1, int(b) - 1
-        if not (0 <= i < flavors and 0 <= j < flavors):
-            raise ValueError(f'internal flavor indices must lie in 1..{flavors}')
+        if not (0 <= i < n_components and 0 <= j < n_components):
+            raise ValueError(f'internal component indices must lie in 1..{n_components}')
         return i, j
 
     def put(table, key, i, j, value):
         if key not in table:
-            table[key] = np.full((flavors, flavors), np.nan + 0j)
+            table[key] = np.full((n_components, n_components), np.nan + 0j)
         if not np.isnan(table[key][i, j]):
             raise ValueError(f'duplicate matrix element {key}, {i+1}, {j+1}')
         table[key][i, j] = value
@@ -48,7 +48,7 @@ def read_model_blocks(text, flavors, filename):
             nc, nt, nv = map(int, counts)
             if min(nc, nt, nv) < 0 or order not in ('weyl', 'ordered'):
                 raise ValueError('invalid block counts or polynomial ordering')
-            centers = np.zeros((flavors, flavors, 2))
+            centers = np.zeros((n_components, n_components, 2))
             used = set()
             for _ in range(nc):
                 a, b, x, y = fields(4)
@@ -78,7 +78,7 @@ def read_model_blocks(text, flavors, filename):
                     put(potentials, (-g[0], -g[1]), j, i, z.conjugate())
             # The inline schema requires at least one monomial, including T=0.
             if not terms:
-                terms[(0, 0) if order == 'weyl' else ''] = np.zeros((flavors, flavors), complex)
+                terms[(0, 0) if order == 'weyl' else ''] = np.zeros((n_components, n_components), complex)
             for matrix in (*terms.values(), *potentials.values()):
                 matrix[np.isnan(matrix)] = 0
             monomial = 'powers' if order == 'weyl' else 'word'

@@ -1,7 +1,7 @@
 """Local continuum input algebra. Energies are eV and momenta are inverse Å.
 
 An ordered word xyx denotes Kx Ky Kx, with the rightmost factor acting first.
-All matrix coefficients act in flavor space.
+All matrix coefficients act in component space.
 """
 from dataclasses import dataclass
 from itertools import combinations
@@ -20,17 +20,17 @@ class OrderedTerm:
 class PolynomialKinetic:
     """Hermitian polynomial in Cartesian or perpendicular/parallel components."""
 
-    def __init__(self, terms, flavors=1, frame='cartesian', *, k0=None):
-        self.flavors = integer(flavors, 'flavors', 1)
+    def __init__(self, terms, n_components=1, frame='cartesian', *, k0=None):
+        self.n_components = integer(n_components, 'n_components', 1)
         if frame not in ('cartesian', 'perp_parallel'):
             raise ValueError('frame must be cartesian or perp_parallel')
         self.frame = frame
-        centers = momentum_centers(k0, self.flavors)
+        centers = momentum_centers(k0, self.n_components)
         words = {}
         for term in terms:
             if not isinstance(term.word, str) or set(term.word) - set('xy'):
                 raise ValueError('Ordered words may contain only x and y')
-            current = {'': matrix(term.coefficient, flavors)}
+            current = {'': matrix(term.coefficient, n_components)}
             for letter in term.word:
                 following = {}
                 shift = -centers[:, :, 'xy'.index(letter)]
@@ -50,15 +50,15 @@ class PolynomialKinetic:
         self.degree = max((len(t.word) for t in self.terms), default=0)
 
     @classmethod
-    def weyl(cls, coefficients, flavors=1, frame='cartesian', *, k0=None):
-        flavors = integer(flavors, 'flavors', 1)
-        centers = momentum_centers(k0, flavors)
+    def weyl(cls, coefficients, n_components=1, frame='cartesian', *, k0=None):
+        n_components = integer(n_components, 'n_components', 1)
+        centers = momentum_centers(k0, n_components)
         expanded = {}
         for powers, value in coefficients.items():
             if len(powers) != 2:
                 raise ValueError('Kinetic powers must be pairs')
             m, n = (integer(v, 'power', 0) for v in powers)
-            c = matrix(value, flavors)
+            c = matrix(value, n_components)
             for r in range(m+1):
                 for s in range(n+1):
                     shifted = (c*comb(m, r)*comb(n, s)
@@ -75,13 +75,13 @@ class PolynomialKinetic:
                 for i in positions:
                     word[i] = 'x'
                 terms.append(OrderedTerm(''.join(word), c / comb(m+n, m)))
-        return cls(terms, flavors, frame)
+        return cls(terms, n_components, frame)
 
     @classmethod
-    def quadratic(cls, coefficient, offset=0., momentum_offset=(0., 0.), flavors=1, *, frame='cartesian'):
+    def quadratic(cls, coefficient, offset=0., momentum_offset=(0., 0.), n_components=1, *, frame='cartesian'):
         c = number(coefficient, 'quadratic coefficient', positive=True)
         e = number(offset, 'kinetic offset')
-        return cls.weyl({(2, 0): c, (0, 2): c, (0, 0): e}, flavors, frame, k0=momentum_offset)
+        return cls.weyl({(2, 0): c, (0, 2): c, (0, 0): e}, n_components, frame, k0=momentum_offset)
 
     def directions(self, a2):
         if self.frame == 'cartesian':
@@ -91,7 +91,7 @@ class PolynomialKinetic:
 
     def symbol(self, momentum, a2):
         k = self.directions(a2) @ pair(momentum, 'momentum')
-        out = np.zeros((self.flavors, self.flavors), complex)
+        out = np.zeros((self.n_components, self.n_components), complex)
         for term in self.terms:
             out += term.coefficient * k[0]**term.word.count('x') * k[1]**term.word.count('y')
         return out
@@ -100,14 +100,14 @@ class PolynomialKinetic:
 class FourierPotential:
     """Chemical reciprocal coefficients V[g1,g2], explicitly including both signs."""
 
-    def __init__(self, coefficients=None, flavors=1):
-        self.flavors = integer(flavors, 'flavors', 1)
+    def __init__(self, coefficients=None, n_components=1):
+        self.n_components = integer(n_components, 'n_components', 1)
         self.coefficients = {}
         for g, value in (coefficients or {}).items():
             if len(g) != 2:
                 raise ValueError('Fourier indices must be integer pairs')
             key = tuple(integer(v, 'Fourier index') for v in g)
-            self.coefficients[key] = matrix(value, flavors)
+            self.coefficients[key] = matrix(value, n_components)
         for g, v in self.coefficients.items():
             opposite = self.coefficients.get(tuple(-x for x in g), np.zeros_like(v))
             if not np.allclose(opposite, v.conj().T, atol=1e-13, rtol=1e-12):
@@ -116,7 +116,7 @@ class FourierPotential:
     def translated(self, displacement):
         d = pair(displacement, 'chemical displacement')
         return FourierPotential({g: v*np.exp(-2j*np.pi*np.dot(g, d))
-                                 for g, v in self.coefficients.items()}, self.flavors)
+                                 for g, v in self.coefficients.items()}, self.n_components)
 
 
 @dataclass(frozen=True)
@@ -129,13 +129,13 @@ class ContinuumModel:
 
     def __post_init__(self):
         Lattice(self.a1, self.a2)
-        if self.kinetic.flavors != self.potential.flavors:
-            raise ValueError('Kinetic and potential flavor counts differ')
+        if self.kinetic.n_components != self.potential.n_components:
+            raise ValueError('Kinetic and potential component counts differ')
 
     @property
     def lattice(self):
         return Lattice(self.a1, self.a2)
 
     @property
-    def flavors(self):
-        return self.kinetic.flavors
+    def n_components(self):
+        return self.kinetic.n_components

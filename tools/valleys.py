@@ -69,7 +69,7 @@ def valence_chern(pw, n, out):
         )
         states.append(v[:, -1:-4:-1])
         gaps.append(np.diff(e)[::-1])
-    frame = np.reshape(states, (n, n, -1, pw.flavors, 3))
+    frame = np.reshape(states, (n, n, -1, pw.n_components, 3))
     c, plaquette, link = chern_grid(frame, pw.indices)
     save_npz(
         out / 'chern.npz',

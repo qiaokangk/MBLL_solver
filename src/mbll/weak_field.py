@@ -32,7 +32,7 @@ def coefficients(model, edge, bands, cutoff, mesh, order, shape, max_dimension):
     """
     from .plane_wave_basis import circular_plane_waves
 
-    dim = model.flavors * len(circular_plane_waves(model.lattice, cutoff)[0])
+    dim = model.n_components * len(circular_plane_waves(model.lattice, cutoff)[0])
     if dim > max_dimension or bands >= dim:
         raise ValueError(
             'Weak-field plane-wave dimension must fit solver.max_dimension and include remote states'
@@ -128,7 +128,7 @@ def finite_field(config, pair, edge, bands, chern, mesh, want_map, shape):
     norm = q * len(points)
     if want_map:
         rho *= solver.geometry.area / norm
-    return energy / norm, min(lo - previous, following - hi), rho, solver.flavor_levels
+    return energy / norm, min(lo - previous, following - hi), rho, solver.component_n_ll
 
 
 def susceptibilities(energy, phi, sign):
@@ -202,7 +202,7 @@ def run_weak(path, out):
 
     with path.open('rb') as f:
         cfg = tomllib.load(f)
-    cfg = keys(
+    keys(
         cfg,
         (
             'case_input',
@@ -228,7 +228,7 @@ def run_weak(path, out):
         'weak',
     )
     config = load_config(path.parent / cfg['case_input'])
-    if len(config.external_flavors) != 1:
+    if len(config.channels) != 1:
         raise ValueError('Choose one independent valley block for the weak-field band group')
     edge = cfg.get('reference', 'bottom')
     if edge not in ('bottom', 'top', 'neutrality'):
@@ -258,17 +258,17 @@ def run_weak(path, out):
     )
     m = int_pair(cfg.get('reference_k_mesh_min', [1, 1]), 'reference_k_mesh_min', 1)
 
-    basis = replace(config.basis, boundary_plans={}, selected_levels={}, probe_results={})
+    basis = replace(config.basis, boundary_plans={}, selected_n_ll={}, probe_results={})
     if 'reference_c_ll' in cfg or 'reference_n_ll_min' in cfg:
-        scale = number(cfg.get('reference_c_ll', basis.flux_scale), 'reference_c_ll')
-        if scale < 0 or basis.energy_window:
+        c_ll = number(cfg.get('reference_c_ll', basis.c_ll), 'reference_c_ll')
+        if c_ll < 0 or basis.energy_window:
             raise ValueError('LL reference overrides require a scaled continuum basis and nonnegative reference_c_ll')
         basis = replace(
             basis,
-            n_levels=integer(
-                cfg.get('reference_n_ll_min', basis.n_levels), 'reference_n_ll_min', 1
+            n_ll_min=integer(
+                cfg.get('reference_n_ll_min', basis.n_ll_min), 'reference_n_ll_min', 1
             ),
-            flux_scale=scale,
+            c_ll=c_ll,
         )
     basis.prepare(config.model, pairs, config.solver.max_dimension)
     config = replace(config, basis=basis)
@@ -314,7 +314,7 @@ def run_weak(path, out):
         energy_eV=u,
         gap_eV=gap,
         open_gap=gap > 0,
-        flavor_levels=counts,
+        component_n_ll=counts,
         density_pairs=np.asarray(map_pairs, int).reshape(-1, 2),
         rho_ll_dimless=maps,
         rms_err_by_N=errors,

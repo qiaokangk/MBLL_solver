@@ -119,9 +119,9 @@ def select_levels(model, geometry, offsets, settings, minimum, dimension_limit):
     """Check nested kinetic spectra and oscillator support at the actual field."""
     coeffs = normal_coefficients(model.kinetic, geometry)
     if not coeffs:
-        coeffs = {(0, 0): np.zeros((model.flavors, model.flavors))}
+        coeffs = {(0, 0): np.zeros((model.n_components, model.n_components))}
     limit = min(
-        settings.max_levels, (dimension_limit // abs(geometry.p) - sum(offsets)) // model.flavors
+        settings.max_levels, (dimension_limit // abs(geometry.p) - sum(offsets)) // model.n_components
     )
     low = None if settings.low is None else settings.low - settings.padding
     high = None if settings.high is None else settings.high + settings.padding
@@ -144,7 +144,7 @@ def select_levels(model, geometry, offsets, settings, minimum, dimension_limit):
 
     def probe(n):
         basis = FockBasis(tuple(n + off for off in offsets))
-        h = basis.restrict(oscillator_matrix(coeffs, basis.maximum, model.flavors))
+        h = basis.restrict(oscillator_matrix(coeffs, basis.maximum, model.n_components))
         return (*eigh(h, subset_by_value=bounds, driver='evr', check_finite=False), basis)
 
     if coarse >= limit:
@@ -154,7 +154,7 @@ def select_levels(model, geometry, offsets, settings, minimum, dimension_limit):
         fine = min(limit, coarse + max(8, (coarse + 2) // 3))
         enlarged, vectors, basis = probe(fine)
         # Spectral norm bounds the tail of every linear combination, including
-        # arbitrarily rotated degenerate eigenvectors. Check each flavor's edge.
+        # arbitrarily rotated degenerate eigenvectors. Check each component's edge.
         tail = vectors[basis.edge_mask(fine - coarse)]
         weight = float(np.linalg.norm(tail, 2) ** 2) if tail.size else 0.0
         error = (

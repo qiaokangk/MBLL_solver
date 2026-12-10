@@ -54,7 +54,7 @@ def build(config, opts, out):
                 )
                 spin = np.linalg.eigh(potential)[1][:, -1]
                 spinors.append(spin * np.exp(-1j * np.angle(spin[np.argmax(abs(spin))])))
-    frame = np.empty((len(points), len(pw.indices), pw.flavors, n), complex)
+    frame = np.empty((len(points), len(pw.indices), pw.n_components, n), complex)
     hgrid = np.empty((len(points), n, n), complex)
     inds = (pw.dimension - n, pw.dimension - 1) if kind == 'valence' else (0, n - 1)
     minimum = 1.0
@@ -77,7 +77,7 @@ def build(config, opts, out):
         if s[-1] < 1e-9:
             raise ValueError(f'Rank-deficient trial projection at momentum {k}')
         w = u @ vh
-        frame[i] = (v @ w).reshape(len(pw.indices), pw.flavors, n)
+        frame[i] = (v @ w).reshape(len(pw.indices), pw.n_components, n)
         hgrid[i] = w.conj().T @ (e[:, None] * w)
     if kind == 'kramers_pair':
         density = home_orbitals(frame, pw.indices, points, m, cell, sites[0])

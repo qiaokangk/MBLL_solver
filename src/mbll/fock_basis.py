@@ -1,25 +1,25 @@
-"""Compact oscillator coordinates with an independent cutoff for each flavor."""
+"""Compact oscillator coordinates with an independent cutoff for each component."""
 import numpy as np
 from .validation import integer
 
 
 class FockBasis:
-    def __init__(self, flavor_levels, folded=1):
-        self.levels = tuple(integer(n, 'flavor Fock count', 1) for n in flavor_levels)
-        self.flavors = len(self.levels)
+    def __init__(self, component_n_ll, folded=1):
+        self.component_n_ll = tuple(integer(n, 'component Fock count', 1) for n in component_n_ll)
+        self.n_components = len(self.component_n_ll)
         self.folded = integer(folded, 'folded sectors', 1)
-        self.maximum = max(self.levels)
-        self.shape = (self.maximum, self.folded, self.flavors)
-        active = np.arange(self.maximum)[:, None] < np.asarray(self.levels)
+        self.maximum = max(self.component_n_ll)
+        self.shape = (self.maximum, self.folded, self.n_components)
+        active = np.arange(self.maximum)[:, None] < np.asarray(self.component_n_ll)
         self.oscillator_indices = np.flatnonzero(active.ravel())
         mask = np.broadcast_to(active[:, None, :], self.shape)
         self.indices = np.flatnonzero(mask.ravel())
         self.dimension = len(self.indices)
         lookup = np.full(self.shape, -1, dtype=int)
         lookup.ravel()[self.indices] = np.arange(self.dimension)
-        n, mu = divmod(self.oscillator_indices, self.flavors)
+        n, mu = divmod(self.oscillator_indices, self.n_components)
         self.sectors = np.array([lookup[n, r, mu] for r in range(self.folded)])
-        self.uniform = len(set(self.levels)) == 1
+        self.uniform = len(set(self.component_n_ll)) == 1
 
     def restrict(self, matrix):
         if self.uniform:
@@ -28,7 +28,7 @@ class FockBasis:
 
     def edge_mask(self, width):
         n, _, mu = np.unravel_index(self.indices, self.shape)
-        return n >= np.maximum(0, np.asarray(self.levels)[mu]-width)
+        return n >= np.maximum(0, np.asarray(self.component_n_ll)[mu]-width)
 
     def coefficients(self, vectors):
         vectors = np.asarray(vectors)

@@ -36,24 +36,24 @@ def int_pair(value, name, minimum=None):
     return tuple(integer(v, name, minimum) for v in value)
 
 
-def matrix(value, flavors):
+def matrix(value, n_components):
     a = np.asarray(value, dtype=complex)
     if a.ndim == 0:
-        a = a * np.eye(flavors)
-    if a.shape != (flavors, flavors) or not np.all(np.isfinite(a)):
-        raise ValueError(f'Coefficient must be finite and scalar or {flavors} x {flavors}')
+        a = a * np.eye(n_components)
+    if a.shape != (n_components, n_components) or not np.all(np.isfinite(a)):
+        raise ValueError(f'Coefficient must be finite and scalar or {n_components} x {n_components}')
     return a.copy()
 
 
-def momentum_centers(value, flavors, *, name='kinetic.k0_inv_A'):
-    """A shared real pair or one real pair for each flavor matrix element."""
+def momentum_centers(value, n_components, *, name='kinetic.k0_inv_A'):
+    """A shared real pair or one real pair for each component matrix element."""
     if value is None:
-        return np.zeros((flavors, flavors, 2))
+        return np.zeros((n_components, n_components, 2))
     a = np.asarray(value, dtype=object)
-    if a.shape not in ((2,), (flavors, flavors, 2)):
-        raise ValueError(f'{name} must be a pair or a {flavors} x {flavors} array of pairs')
+    if a.shape not in ((2,), (n_components, n_components, 2)):
+        raise ValueError(f'{name} must be a pair or a {n_components} x {n_components} array of pairs')
     a = np.array([number(v, name) for v in a.flat]).reshape(a.shape)
-    return np.broadcast_to(a, (flavors, flavors, 2)).copy()
+    return np.broadcast_to(a, (n_components, n_components, 2)).copy()
 
 
 def window(value, name):
@@ -63,31 +63,12 @@ def window(value, name):
     return float(lo), float(hi)
 
 
-# Input names are scoped: n_levels was a minimum in [basis] and a list
-# of actual oscillator counts in [band.convergence].
-LEGACY_INPUT_KEYS = {
-    'root': {'flavors': 'n_components', 'external_flavors': 'n_channels', 'external_flavor': 'channel'},
-    'basis': {'n_levels': 'n_ll_min', 'flux_scale': 'c_ll'},
-    'band.convergence': {'n_levels': 'n_ll'},
-    'weak': {'reference_n_levels': 'reference_n_ll_min', 'reference_flux_scale': 'reference_c_ll'},
-}
-
-
 def keys(table, allowed, location):
-    """Validate a TOML table and return its options under their current names."""
     if not isinstance(table, dict):
         raise ValueError(f'[{location}] must be a TOML table')
-    if location in LEGACY_INPUT_KEYS:
-        table = table.copy()
-        for previous, current in LEGACY_INPUT_KEYS[location].items():
-            if previous in table:
-                if current in table:
-                    raise ValueError(f'[{location}] specifies both {previous} and {current}. Use only {current}.')
-                table[current] = table.pop(previous)
     extra = set(table) - set(allowed)
     if extra:
         raise ValueError(f'Unknown keys in [{location}]: {sorted(extra)}')
-    return table
 
 
 def boolean(value, name):

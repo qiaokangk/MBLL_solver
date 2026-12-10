@@ -12,6 +12,8 @@ python solver.py run cases/square/quick.toml
 
 Open `cases/square/out/quick/figure/spectrum.png` for the energy scatter or `hofstadter_bands.png` for the band edges. Numerical results are under `data/` in the same output directory.
 
+In `data/spectrum.npz`, `n_ll_per_flux` gives the common oscillator count at each flux. The array `component_n_ll_per_flux` gives the actual count for each flux, channel and internal component, in that order.
+
 ## Magnetic Bloch Landau levels
 
 For an electron of charge $-e$ with $e>0$, the model in a vector potential $\mathbf A$ is

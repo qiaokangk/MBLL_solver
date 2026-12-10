@@ -23,7 +23,7 @@ def _save(config, fig, stem):
     paths = [directory/f'{stem}.png', directory/f'{stem}.pdf']
     fig.savefig(paths[0], dpi=config.plot.dpi)
     fig.savefig(paths[1], dpi=config.plot.dpi, metadata={'Title': f'{config.model.name}: {stem}',
-                                   'Creator': 'bloch_LL_oblique'})
+                                   'Creator': 'MBLL solver'})
     fig.clear()
     return paths
 
@@ -32,9 +32,9 @@ def _save(config, fig, stem):
 def plot_band(config, task, distance, indices, energies, stem, *, block_ids=None, local_ranks=None):
     from matplotlib.ticker import NullLocator
     fig, ax = _figure()
-    for i, flavor in enumerate(config.external_flavors):
+    for i, channel in enumerate(config.channels):
         curves = energies
-        if len(config.external_flavors) > 1:
+        if len(config.channels) > 1:
             row, col = np.nonzero(block_ids == i)
             if not row.size:
                 continue
@@ -44,11 +44,11 @@ def plot_band(config, task, distance, indices, energies, stem, *, block_ids=None
         if task.plot_window is not None:
             lo, hi = task.plot_window
             curves = curves[:, (np.nanmin(curves, axis=0) <= hi) & (np.nanmax(curves, axis=0) >= lo)]
-        lines = ax.plot(distance, curves, color=flavor.color, linewidth=.8,
+        lines = ax.plot(distance, curves, color=channel.color, linewidth=.8,
                         linestyle=('-', '--', '-.', ':')[i % 4], marker='None')
         if lines:
-            lines[0].set_label(flavor.label)
-    if len(config.external_flavors) > 1:
+            lines[0].set_label(channel.label)
+    if len(config.channels) > 1:
         ax.legend(loc='upper left', ncol=2, fontsize=7, handlelength=1.8, frameon=True)
     for tick in distance[indices]:
         ax.axvline(tick, color='0.84', linewidth=.45, zorder=0)
@@ -176,29 +176,38 @@ def _gap_chern_map(config, task, data, *, omit_labels=()):
     return _save(config, fig, 'spectrum_gap_chern')
 
 
+def _channel_series(channels, indices):
+    """Select channel-resolved data or draw a combined spectrum once."""
+    if indices is None and len(channels) > 1:
+        yield slice(None), '#25282c', None
+        return
+    for i, channel in enumerate(channels):
+        select = slice(None) if indices is None else indices == i
+        yield select, channel.color, channel.label
+
+
 def draw_spectrum_points(ax, config, task, data):
     visible = np.ones(data['energy_eV'].size, dtype=bool)
     if task.plot_window is not None:
         lo, hi = task.plot_window
         visible = (data['energy_eV'] >= lo) & (data['energy_eV'] <= hi)
-    for i, flavor in enumerate(config.external_flavors):
-        show = visible & (data['external_flavor'] == i) if 'external_flavor' in data else visible
-        ax.scatter(data['flux'][show], data['energy_eV'][show], s=.7, color=flavor.color,
-                   label=flavor.label, linewidths=0., rasterized=True)
-    if len(config.external_flavors) > 1:
+    flux, energy = data['flux'][visible], data['energy_eV'][visible]
+    indices = data['channel_index'][visible] if 'channel_index' in data else None
+    for select, color, label in _channel_series(config.channels, indices):
+        ax.scatter(flux[select], energy[select], s=.7, color=color, label=label, linewidths=0., rasterized=True)
+    if indices is not None and len(config.channels) > 1:
         ax.legend(loc='upper right', ncol=2, markerscale=5, fontsize=7, handletextpad=.3, frameon=True)
     _spectrum_axes(task, ax)
 
 
 def draw_spectrum_ranges(ax, config, task, data):
     from .band_ranges import draw_band_ranges
-    for i, flavor in enumerate(config.external_flavors):
-        subset = data['band_ranges']
-        if 'external_band_ranges' in data:
-            local = data['external_band_ranges']
-            subset = local[local[:, 2] == i]
-        draw_band_ranges(ax, subset, flavor.color, limits=task.plot_window, label=flavor.label)
-    if len(config.external_flavors) > 1:
+    local = data.get('channel_band_ranges')
+    rows = data['band_ranges'] if local is None else local
+    indices = None if local is None else local[:, 2]
+    for select, color, label in _channel_series(config.channels, indices):
+        draw_band_ranges(ax, rows[select], color, limits=task.plot_window, label=label)
+    if indices is not None and len(config.channels) > 1:
         ax.legend(loc='upper right', ncol=2, markerscale=5, fontsize=7, handletextpad=.3, frameon=True)
     ax.autoscale_view()
     _spectrum_axes(task, ax)

@@ -247,7 +247,7 @@ class _BlochDerivatives:
         solver = self.solver
         momenta = (solver.indices+k) @ solver.geometry.reciprocal.T @ self.directions.T
         x, y = momenta.T
-        orbitals = vectors.reshape(len(x), solver.flavors, solver.dimension)
+        orbitals = vectors.reshape(len(x), solver.n_components, solver.dimension)
         derivatives = {}
         for index, poly in self.polynomials.items():
             blocks = sum((x**m*y**n)[:, None, None]*v for (m, n), v in poly.items())
@@ -264,7 +264,7 @@ class _BlochDerivatives:
 def _real_density(projector, solver, shape):
     """Trace internal components and synthesize G-G' harmonics on a midpoint grid."""
     g = solver.indices
-    blocks = projector.reshape(len(g), solver.flavors, len(g), solver.flavors)
+    blocks = projector.reshape(len(g), solver.n_components, len(g), solver.n_components)
     weights = np.trace(blocks, axis1=1, axis2=3)
     d1, d2 = np.moveaxis(g[:, None, :] - g[None, :, :], -1, 0)
     phase = np.exp(1j*np.pi*(d1/shape[0]+d2/shape[1]))
@@ -295,12 +295,12 @@ def _bz_quadrature(shape):
 
 
 def weak_field_density(config, emit=print):
-    """Compute all requested density coefficients in powers of flux, by external flavor."""
+    """Compute all requested density coefficients in powers of flux, by channel."""
     task = config.density
     settings = task.perturbation
     orders = np.arange(settings.order+1)
     points, weights = _bz_quadrature(settings.k_mesh)
-    solvers = [PlaneWaveModel(b.model, settings.cutoff) for b in config.external_flavors]
+    solvers = [PlaneWaveModel(b.model, settings.cutoff) for b in config.channels]
     # A common gap fixes the rank of each independent block throughout the BZ.
     gamma = [eigvalsh(s.hamiltonian((0, 0))) for s in solvers]
     edges = np.sort(np.concatenate(gamma))
@@ -311,8 +311,8 @@ def weak_field_density(config, emit=print):
     result, traces = [], []
     lower = edges[count-1] if count else -np.inf
     upper = edges[count]
-    for flavor, solver, rank in zip(config.external_flavors, solvers, ranks, strict=True):
-        emit(f'Weak-field projector for {flavor.label}: {rank} occupied bands, '
+    for channel, solver, rank in zip(config.channels, solvers, ranks, strict=True):
+        emit(f'Weak-field projector for {channel.label}: {rank} occupied bands, '
              f'{len(points)} zero-field momenta, dimension {solver.dimension}')
         symbols = _BlochDerivatives(solver, settings.order)
         sums = np.zeros((len(orders), solver.dimension, solver.dimension), complex)
@@ -358,7 +358,7 @@ def _exact_reference(config):
     lattice = config.model.lattice
     with np.load(directory/'density.npz', allow_pickle=False) as exact:
         reference = exact['rho_per_A2']
-        by_flavor = exact['rho_by_flavor_per_A2']
+        by_channel = exact['rho_by_channel_per_A2']
         xi1, xi2 = exact['xi1'], exact['xi2']
         exact_interval = exact['fermi_interval_eV']
         counts, weights = exact['occupied_counts'], exact['occupation_sums']
@@ -366,8 +366,8 @@ def _exact_reference(config):
         if (int(exact['p']), int(exact['q']), float(exact['filling'])) != (task.p, task.q, task.filling):
             raise ValueError('Exact density has different flux or filling')
         if (not np.array_equal(exact['a1_A'], lattice.a1) or not np.array_equal(exact['a2_A'], lattice.a2)
-                or by_flavor.shape != (len(config.external_flavors), *task.grid_size)):
-            raise ValueError('Exact density has a different chemical cell, flavor count or grid size')
+                or by_channel.shape != (len(config.channels), *task.grid_size)):
+            raise ValueError('Exact density has a different chemical cell, channel count or grid size')
         for axis, size in zip((xi1, xi2), task.grid_size):
             if not np.array_equal(axis, (np.arange(size)+.5)/size):
                 raise ValueError('Exact density does not use the chemical-cell midpoint grid')
@@ -377,7 +377,7 @@ def _exact_reference(config):
         _require_gap(*exact_interval, 'The exact fixed-field comparison')
         if np.any(counts != counts[:, :1]) or not np.array_equal(weights, counts):
             raise ValueError('The exact density at this filling has a partially filled magnetic band')
-    return dict(rho_exact_per_A2=reference, rho_by_flavor=by_flavor,
+    return dict(rho_exact_per_A2=reference, rho_by_channel=by_channel,
                 exact_interval_eV=exact_interval, exact_calculation_signature=exact_signature)
 
 
@@ -390,7 +390,7 @@ def run_perturbative_density(config, emit=print, *, resume=None):
     path = config.input_path.parent/'data'/f'{name}.npz'
     xi1, xi2 = [(np.arange(n)+.5)/n for n in task.grid_size]
     exact = _exact_reference(config) if settings.compare_ll else {}
-    labels = [b.label for b in config.external_flavors]
+    labels = [b.label for b in config.channels]
     signature = ''
     reused = False
     points, k_weights = _bz_quadrature(settings.k_mesh)
@@ -411,10 +411,10 @@ def run_perturbative_density(config, emit=print, *, resume=None):
         if path.exists() and not resume.force:
             with np.load(path, allow_pickle=False) as saved:
                 if str(saved['calculation_signature']) == signature:
-                    coeff = saved['rho_coefficients_by_flavor_per_A2']
-                    traces = saved['trace_coefficients_by_flavor']
+                    coeff = saved['rho_coefficients_by_channel_per_A2']
+                    traces = saved['trace_coefficients_by_channel']
                     interval = saved['zero_field_interval_eV']
-                    ranks = saved['occupied_bands_by_flavor']
+                    ranks = saved['occupied_bands_by_channel']
                     reused = True
     if not reused:
         coeff, traces, interval, ranks = weak_field_density(config, emit)
@@ -433,7 +433,7 @@ def run_perturbative_density(config, emit=print, *, resume=None):
     info = dict(p=task.p, q=task.q, filling=task.filling, orders=orders.tolist(),
                 k_mesh=list(settings.k_mesh), cutoff=settings.cutoff,
                 zero_field_interval_eV=[float(x) if np.isfinite(x) else None for x in interval],
-                occupied_bands_by_flavor=ranks.tolist(), trace_coefficients_by_flavor=traces.tolist(),
+                occupied_bands_by_channel=ranks.tolist(), trace_coefficients_by_channel=traces.tolist(),
                 integrated_electrons_per_cell=integrated.tolist(), step_orders=orders[1:].tolist(),
                 rms_step_per_A2=step_rms.tolist(), max_abs_step_per_A2=step_max.tolist())
     if settings.compare_ll:
@@ -442,7 +442,7 @@ def run_perturbative_density(config, emit=print, *, resume=None):
         maximum = np.max(abs(difference), axis=(1, 2))
         exact.update(rho_exact_minus_cumulative_per_A2=difference, rms_difference_per_A2=rms,
                      max_abs_difference_per_A2=maximum,
-                     rho_exact_minus_cumulative_by_flavor_per_A2=exact.pop('rho_by_flavor')[:, None]
+                     rho_exact_minus_cumulative_by_channel_per_A2=exact.pop('rho_by_channel')[:, None]
                          - np.cumsum(increments, axis=1))
         info.update(rms_difference_per_A2=rms.tolist(), max_abs_difference_per_A2=maximum.tolist())
         emit('Exact minus weak-field density RMS, in A^-2: '+', '.join(f'{v:.6g}' for v in rms))
@@ -452,11 +452,11 @@ def run_perturbative_density(config, emit=print, *, resume=None):
         save_npz(path, xi1=xi1, xi2=xi2, a1_A=lattice.a1, a2_A=lattice.a2,
                  p=task.p, q=task.q, filling=task.filling, field_T=flux*FLUX_QUANTUM_T_A2/lattice.area,
                  orders=orders, k_mesh=settings.k_mesh, k_fractional=points, k_weights=k_weights, cutoff=settings.cutoff,
-                 external_flavor_labels=labels, step_orders=orders[1:], rms_step_per_A2=step_rms,
+                 channel_labels=labels, step_orders=orders[1:], rms_step_per_A2=step_rms,
                  max_abs_step_per_A2=step_max,
-                 occupied_bands_by_flavor=ranks, zero_field_interval_eV=interval,
-                 trace_coefficients_by_flavor=traces,
-                 rho_coefficients_by_flavor_per_A2=coeff, rho_terms_per_A2=terms,
+                 occupied_bands_by_channel=ranks, zero_field_interval_eV=interval,
+                 trace_coefficients_by_channel=traces,
+                 rho_coefficients_by_channel_per_A2=coeff, rho_terms_per_A2=terms,
                  rho_cumulative_per_A2=cumulative, integrated_electrons_per_cell=integrated,
                  calculation_signature=signature, **exact)
     paths = [path]

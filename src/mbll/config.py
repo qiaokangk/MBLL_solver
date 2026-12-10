@@ -7,7 +7,7 @@ from .continuum import ContinuumModel, PolynomialKinetic, OrderedTerm, FourierPo
 from .boundary import BoundaryFilter, calibrate_boundary
 from .geometry import Lattice, LLGeometry, validate_flux
 from .energy_cutoff import EnergyWindow, select_levels
-from .cutoff import scaled_basis_size
+from .cutoff import scaled_n_ll
 from .sampling import parse_path, rational_fluxes, explicit_fluxes, thin_fluxes
 from .plane_wave_basis import plane_wave_cutoff, circular_plane_waves
 from .validation import integer, number, pair, int_pair, matrix, keys, boolean, window, momentum_centers
@@ -15,19 +15,19 @@ from .validation import integer, number, pair, int_pair, matrix, keys, boolean, 
 
 @dataclass(frozen=True)
 class BasisConfig:
-    n_levels: int = 200
-    flux_scale: float = 200/3
+    n_ll_min: int = 200
+    c_ll: float = 200/3
     boundary_filter: BoundaryFilter | None = None
     boundary_plans: dict = field(default_factory=dict, compare=False, repr=False)
 
     energy_window: EnergyWindow | None = None
-    selected_levels: dict = field(default_factory=dict, compare=False, repr=False)
+    selected_n_ll: dict = field(default_factory=dict, compare=False, repr=False)
     probe_results: dict = field(default_factory=dict, compare=False, repr=False)
 
-    def levels(self, p, q):
+    def n_ll(self, p, q):
         if self.energy_window is not None:
-            return self.selected_levels[p, q]
-        return scaled_basis_size(p, q, minimum=self.n_levels, flux_scale=self.flux_scale)
+            return self.selected_n_ll[p, q]
+        return scaled_n_ll(p, q, n_ll_min=self.n_ll_min, c_ll=self.c_ll)
 
     def prepare(self, model, fluxes, dimension_limit=10000, *, calibrated_signs=()):
         for sign in (-1, 1):
@@ -39,29 +39,29 @@ class BasisConfig:
             if self.boundary_filter is None:
                 from .boundary import ladder_offsets
                 from .kinetic import normal_coefficients
-                offsets = ladder_offsets(normal_coefficients(model.kinetic, geometry), model.flavors)
+                offsets = ladder_offsets(normal_coefficients(model.kinetic, geometry), model.n_components)
                 if offsets and any(offsets):
                     self.boundary_plans[sign] = dict(offsets=offsets, method='kinetic ladder shifts',
                                                      attempts=[], reference_flux=(p,q))
                 continue
             self.boundary_plans[sign] = calibrate_boundary(
                 model.kinetic, geometry,
-                self.energy_window.max_levels if self.energy_window else self.levels(p, q),
+                self.energy_window.max_levels if self.energy_window else self.n_ll(p, q),
                 self.boundary_filter)
         if self.energy_window:
             for p, q in set(fluxes):
-                if p == 0 or (p, q) in self.selected_levels:
+                if p == 0 or (p, q) in self.selected_n_ll:
                     continue
-                offsets = self.flavor_levels(p, q, model.flavors, n_levels=0)
+                offsets = self.component_n_ll(p, q, model.n_components, n_ll=0)
                 count, probe = select_levels(model, LLGeometry(model.a1, model.a2, p, q),
-                                             offsets, self.energy_window, self.n_levels, dimension_limit)
-                self.selected_levels[p, q] = count
+                                             offsets, self.energy_window, self.n_ll_min, dimension_limit)
+                self.selected_n_ll[p, q] = count
                 self.probe_results[f'{p}/{q}'] = probe
 
-    def flavor_levels(self, p, q, flavors, *, n_levels=None):
-        count = self.levels(p, q) if n_levels is None else n_levels
+    def component_n_ll(self, p, q, n_components, *, n_ll=None):
+        count = self.n_ll(p, q) if n_ll is None else n_ll
         plan = self.boundary_plans.get(1 if p > 0 else -1)
-        offsets = plan['offsets'] if plan else (0,)*flavors
+        offsets = plan['offsets'] if plan else (0,)*n_components
         return tuple(count+int(offset) for offset in offsets)
 
 
@@ -99,7 +99,7 @@ class BandTask:
     n_k: int
     selection: Selection
     plot_window: tuple[float, float] | None = None
-    convergence_levels: tuple[int, ...] = ()
+    convergence_n_ll: tuple[int, ...] = ()
     zero_field_cutoff: float | None = None
 
 
@@ -220,7 +220,7 @@ class DOSTask:
 
 
 @dataclass(frozen=True)
-class ExternalFlavor:
+class Channel:
     label: str
     color: str
     model: ContinuumModel
@@ -245,7 +245,7 @@ class RunConfig:
     zero_field_band: BandTask | None
     spectrum: SpectrumTask | None
     lattice_plot: LatticeTask | None
-    external_flavors: tuple[ExternalFlavor, ...]
+    channels: tuple[Channel, ...]
     density: DensityTask | None = None
     dos: DOSTask | None = None
 
@@ -256,10 +256,10 @@ class RunConfig:
 
     def block_configs(self):
         """Each block uses its own kinetic boundary calibration at the same physical flux."""
-        if len(self.external_flavors) == 1:
+        if len(self.channels) == 1:
             return (self,)
-        return tuple(replace(self, model=f.model, basis=f.basis, external_flavors=(f,))
-                     for f in self.external_flavors)
+        return tuple(replace(self, model=f.model, basis=f.basis, channels=(f,))
+                     for f in self.channels)
 
 
 def _active(parent, name, *, default=False):
@@ -278,14 +278,14 @@ def _real_array(value, name):
     return a.astype(float)
 
 
-def _coefficient(table, flavors, real='real', imag='imag'):
+def _coefficient(table, n_components, real='real', imag='imag'):
     if real not in table and imag not in table:
         raise ValueError(f'Coefficient requires {real} and/or {imag}')
-    return matrix(_real_array(table.get(real, 0.), real), flavors) + 1j*matrix(
-        _real_array(table.get(imag, 0.), imag), flavors)
+    return matrix(_real_array(table.get(real, 0.), real), n_components) + 1j*matrix(
+        _real_array(table.get(imag, 0.), imag), n_components)
 
 
-def _kinetic(table, flavors, lattice):
+def _kinetic(table, n_components, lattice):
     if not isinstance(table, dict):
         raise ValueError('[kinetic] must be a table')
     kind = table.get('type', 'quadratic')
@@ -296,7 +296,7 @@ def _kinetic(table, flavors, lattice):
     k0 = table[present[0]] if present else None
     if 'k0_fractional' in table:
         # Fractions always refer to the chemical (b1,b2), independently of flux.
-        k0 = momentum_centers(k0, flavors, name='kinetic.k0_fractional') @ lattice.reciprocal.T
+        k0 = momentum_centers(k0, n_components, name='kinetic.k0_fractional') @ lattice.reciprocal.T
         if table.get('frame', 'cartesian') == 'perp_parallel':
             parallel = lattice.a2/np.linalg.norm(lattice.a2)
             rotation = np.array([[parallel[1], -parallel[0]], parallel])
@@ -306,7 +306,7 @@ def _kinetic(table, flavors, lattice):
         return PolynomialKinetic.quadratic(
             number(table.get('coefficient_eV_A2', .5), 'coefficient_eV_A2', positive=True),
             number(table.get('offset_eV', 0.), 'offset_eV'),
-            k0, flavors, frame=table.get('frame', 'cartesian'))
+            k0, n_components, frame=table.get('frame', 'cartesian'))
     if kind != 'polynomial':
         raise ValueError('kinetic.type must be quadratic or polynomial')
     keys(table, ('type', 'frame', 'ordering', 'terms', 'k0_inv_A', 'k0_fractional'), 'kinetic')
@@ -319,7 +319,7 @@ def _kinetic(table, flavors, lattice):
     coefficients, terms = {}, []
     for item in entries:
         keys(item, ('powers' if ordering == 'weyl' else 'word', 'real', 'imag'), 'kinetic.terms')
-        c = _coefficient(item, flavors)
+        c = _coefficient(item, n_components)
         if ordering == 'weyl':
             powers = int_pair(item.get('powers'), 'kinetic powers', 0)
             if powers in coefficients:
@@ -328,22 +328,22 @@ def _kinetic(table, flavors, lattice):
         else:
             terms.append(OrderedTerm(item.get('word'), c))
     frame = table.get('frame', 'cartesian')
-    return (PolynomialKinetic.weyl(coefficients, flavors, frame, k0=k0) if ordering == 'weyl'
-            else PolynomialKinetic(terms, flavors, frame, k0=k0))
+    return (PolynomialKinetic.weyl(coefficients, n_components, frame, k0=k0) if ordering == 'weyl'
+            else PolynomialKinetic(terms, n_components, frame, k0=k0))
 
 
-def _potential(table, flavors):
+def _potential(table, n_components):
     keys(table, ('constant_eV', 'fourier'), 'potential')
     coefficients = {}
     if 'constant_eV' in table:
-        coefficients[(0, 0)] = matrix(_real_array(table['constant_eV'], 'constant_eV'), flavors)
+        coefficients[(0, 0)] = matrix(_real_array(table['constant_eV'], 'constant_eV'), n_components)
     entries = table.get('fourier', [])
     if not isinstance(entries, list):
         raise ValueError('Use [[potential.fourier]] tables')
     for item in entries:
         keys(item, ('g', 'real_eV', 'imag_eV', 'add_conjugate'), 'potential.fourier')
         g = int_pair(item.get('g'), 'Fourier g')
-        v = _coefficient(item, flavors, 'real_eV', 'imag_eV')
+        v = _coefficient(item, n_components, 'real_eV', 'imag_eV')
         generated = {g: v}
         if boolean(item.get('add_conjugate', False), 'add_conjugate'):
             if g == (0, 0):
@@ -353,12 +353,12 @@ def _potential(table, flavors):
             if key in coefficients:
                 raise ValueError(f'Duplicate Fourier harmonic {key} (including generated conjugates)')
             coefficients[key] = value
-    return FourierPotential(coefficients, flavors)
+    return FourierPotential(coefficients, n_components)
 
 
 def _basis(table):
-    table = keys(table, ('mode', 'n_ll_min', 'c_ll', 'boundary_filter', 'E_min_eV', 'E_max_eV',
-                         'padding_eV', 'energy_tolerance_eV', 'tail_weight', 'max_probe_levels'), 'basis')
+    keys(table, ('mode', 'n_ll_min', 'c_ll', 'boundary_filter', 'E_min_eV', 'E_max_eV',
+                 'padding_eV', 'energy_tolerance_eV', 'tail_weight', 'max_probe_levels'), 'basis')
     mode = table.get('mode', 'scaled')
     if mode not in ('scaled', 'energy_window'):
         raise ValueError('basis.mode must be scaled or energy_window')
@@ -379,9 +379,9 @@ def _basis(table):
         energy = EnergyWindow(low, high, padding,
             number(table.get('energy_tolerance_eV', 1e-8), 'energy_tolerance_eV', positive=True), tail,
             integer(table.get('max_probe_levels', 1024), 'max_probe_levels', 1))
-    n_levels = integer(table.get('n_ll_min', 8 if energy else 200), 'basis.n_ll_min', 1)
-    scale = number(table.get('c_ll', n_levels/3), 'basis.c_ll')
-    if scale < 0:
+    n_ll_min = integer(table.get('n_ll_min', 8 if energy else 200), 'basis.n_ll_min', 1)
+    c_ll = number(table.get('c_ll', n_ll_min/3), 'basis.c_ll')
+    if c_ll < 0:
         raise ValueError('basis.c_ll must be nonnegative')
     active = _active(table, 'boundary_filter')
     boundary = None
@@ -396,7 +396,7 @@ def _basis(table):
                 energy_window=window(active.get('energy_window_eV'), 'basis.boundary_filter.energy_window_eV'),
                 probe_levels=active.get('probe_levels'), boundary_levels=active.get('boundary_levels'),
                 max_boundary_weight=active.get('max_boundary_weight'))
-    return BasisConfig(n_levels=n_levels, flux_scale=scale, boundary_filter=boundary, energy_window=energy)
+    return BasisConfig(n_ll_min=n_ll_min, c_ll=c_ll, boundary_filter=boundary, energy_window=energy)
 
 
 def _selection(table, *, spectrum=False, default_all=False):
@@ -437,7 +437,7 @@ def _band(table, *, zero_field=False):
     if convergence is not None:
         if p == 0:
             raise ValueError('band.convergence refines Fock states. At zero field, refine zero_field_cutoff')
-        convergence = keys(convergence, ('enabled', 'n_ll'), 'band.convergence')
+        keys(convergence, ('enabled', 'n_ll'), 'band.convergence')
         values = convergence.get('n_ll')
         if not isinstance(values, list) or not values:
             raise ValueError('band.convergence.n_ll requires a nonempty array')
@@ -449,10 +449,10 @@ def _band(table, *, zero_field=False):
     return BandTask(p, q, labels, vertices, n_k, selection, _plot_window(table), counts, zero_cutoff)
 
 
-def block_dimension(model, basis, p, q, cutoff=None, n_levels=None):
+def block_dimension(model, basis, p, q, cutoff=None, n_ll=None):
     if p == 0:
-        return model.flavors*len(circular_plane_waves(model.lattice, cutoff)[0])
-    return abs(p)*sum(basis.flavor_levels(p, q, model.flavors, n_levels=n_levels))
+        return model.n_components*len(circular_plane_waves(model.lattice, cutoff)[0])
+    return abs(p)*sum(basis.component_n_ll(p, q, model.n_components, n_ll=n_ll))
 
 
 def _density(table):
@@ -517,7 +517,7 @@ def _spectrum_dos(table, selection, blocks, zero_cutoff, mesh):
         loc = 'spectrum.dos.perturbation'
         keys(weak, ('enabled', 'order', 'cutoff', 'k_mesh', 'integration_mesh', 'workers'), loc)
         if len(blocks) != 1 or selection.bands_per_cell != 1:
-            raise ValueError(f'{loc} compares one isolated lowest band of one external flavor. Set bands_per_cell = 1.')
+            raise ValueError(f'{loc} compares one isolated lowest band of one channel. Set bands_per_cell = 1.')
         k_mesh = int_pair(weak.get('k_mesh', [max(2, n) for n in mesh]), loc+'.k_mesh', 2)
         fine = int_pair(weak.get('integration_mesh', k_mesh), loc+'.integration_mesh', 2)
         if any(f < m for f, m in zip(fine, k_mesh)):
@@ -665,9 +665,9 @@ def load_config(path, *, input_text=None):
     path = Path(path).expanduser().resolve()
     text = path.read_bytes().decode('utf-8') if input_text is None else input_text
     d = tomllib.loads(text)
-    d = keys(d, ('name', 'n_components', 'model_file', 'n_channels', 'channel', 'lattice', 'kinetic',
-                 'potential', 'basis', 'solver', 'plot', 'band', 'zero_field_band', 'spectrum', 'comparison',
-                 'lattice_plot', 'density', 'dos'), 'root')
+    keys(d, ('name', 'n_components', 'model_file', 'n_channels', 'channel', 'lattice', 'kinetic',
+             'potential', 'basis', 'solver', 'plot', 'band', 'zero_field_band', 'spectrum', 'comparison',
+             'lattice_plot', 'density', 'dos'), 'root')
     name = d.get('name', path.parent.name)
     if not isinstance(name, str) or not name.strip():
         raise ValueError('name must be a nonempty string')
@@ -717,7 +717,7 @@ def load_config(path, *, input_text=None):
                 raise ValueError('Each [[channel]] requires both kinetic and potential tables')
     blocks = []
     for i, entry in enumerate(entries):
-        label = entry.get('label', f'Flavor {i+1}')
+        label = entry.get('label', f'Channel {i+1}')
         color = entry.get('color', 'black')
         if not isinstance(label, str) or not label.strip():
             raise ValueError('channel.label must be a nonempty string')
@@ -728,7 +728,7 @@ def load_config(path, *, input_text=None):
         model = ContinuumModel(name, geometry.a1, geometry.a2,
             _kinetic(entry.get('kinetic', {}), n_components, geometry),
             _potential(entry.get('potential', {}), n_components))
-        blocks.append(ExternalFlavor(label, color, model, replace(basis, boundary_plans={}, selected_levels={}, probe_results={})))
+        blocks.append(Channel(label, color, model, replace(basis, boundary_plans={}, selected_n_ll={}, probe_results={})))
     band = _band(band_table) if band_table is not None else None
     zero_band = _band(zero_band_table, zero_field=True) if zero_band_table is not None else None
     solver = SolverConfig()
@@ -764,7 +764,7 @@ def load_config(path, *, input_text=None):
             raise ValueError('density.perturbation needs empty plane-wave bands above the occupied subspace')
     if dos is not None:
         if len(blocks) != 1:
-            raise ValueError('The lowest-band DOS task takes one independent external flavor')
+            raise ValueError('The lowest-band DOS task takes one independent channel')
         dimension = block_dimension(blocks[0].model, basis, 0, 1, dos.cutoff)
         if dimension < 2 or dimension > solver.max_dimension:
             raise ValueError('dos.cutoff must retain a second band and fit solver.max_dimension')
@@ -775,7 +775,7 @@ def load_config(path, *, input_text=None):
         lattice_task = LatticeTask(*validate_flux(lattice_table.get('p', 1), lattice_table.get('q', 1)))
     if all(task is None for task in (band, zero_band, spectrum, lattice_task, density, dos)):
         raise ValueError('Enable at least one of [band], [zero_field_band], [spectrum], [lattice_plot], [density], [dos]')
-    if band is not None and any(n <= b.basis.levels(band.p, band.q) for b in blocks for n in band.convergence_levels):
+    if band is not None and any(n <= b.basis.n_ll(band.p, band.q) for b in blocks for n in band.convergence_n_ll):
         raise ValueError('band.convergence.n_ll must all exceed the primary oscillator count')
     comparison = None
     c = _active(d, 'comparison')
