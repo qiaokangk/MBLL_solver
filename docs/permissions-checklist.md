@@ -1,18 +1,18 @@
 # TB 代码与 Wannier 数据授权确认清单
 
-用于 MBLL_solver 公开前向合作者核实授权。盘点基于项目提交 `28b19f7`。项目保持私有，公开许可待定。已有书面许可的条目可直接登记适用版本、条款和范围。
+项目自有的求解器代码自当前私有版本起按 MIT 许可分发。项目维护者已确认合作者同意随库分发嵌入式 TB 模块。九组 Wannier 数据、TB 基准摘录和单独迁入的投影及算例代码各有对应的授权条目。[自有代码的 MIT 许可与适用范围](../LICENSE.md)
 
-## 先联系 TB 上游维护者
+## 已获准随库分发的嵌入式 TB 模块
 
-从 `hshiai/hofstadter_tb` 迁入的四个源文件对应下面三个发布文件。上游提交历史包括 `hshiai` 和 `qiaokangk`。可以先请维护者 `hshiai` 核实原实现的权利人，再由论文工作副本的贡献者确认其修改。对照了所用父提交 `70e204d`、论文实际使用的代码快照，以及 2026-12-10 读取的上游默认分支 `565deac`，这些版本均未见项目级许可文件。另行授予的权利可由合作者补充。[所用父提交](https://github.com/hshiai/hofstadter_tb/tree/70e204df7d448c645c8508d1d1834c639eadfbc7) · [论文快照文件校验值](tb_snapshot.json) · [核对的上游版本](https://github.com/hshiai/hofstadter_tb/tree/565deacd5fed684f8db872b3a5e0e3d8d8a26053)
+2026-12-11，项目维护者确认，开发 `hshiai/hofstadter_tb` 的合作者已同意 MBLL_solver 将下表三个文件作为嵌入式模块随库分发。上游提交历史包括 `hshiai` 和 `qiaokangk`。本记录的授权范围是将该模块随 MBLL_solver 分发。单独复用或再许可该模块时，适用条款由其权利人指定。所用父提交为 `70e204d`，论文工作副本另有已记录的改动。[上游父提交](https://github.com/hshiai/hofstadter_tb/tree/70e204df7d448c645c8508d1d1834c639eadfbc7) · [所用快照及校验值](tb_snapshot.json)
 
-| 发布文件 | 上游文件 | 请确认的具体内容 | 状态 |
+| 发布文件 | 上游文件 | 随库分发的实现 | 状态 |
 |---|---|---|---|
-| [model.py](../src/mbll/tb/model.py) | `model.py` | 随包分发改编后的跃迁表示、轨道中心、模型读取和厄米性检查 | 待确认 |
-| [wannier90_io.py](../src/mbll/tb/wannier90_io.py) | `wannier90_io.py` | 随包分发原样复制的 Wannier90 格式读取器。此文件与所用快照逐字节相同 | 待确认 |
-| [magnetic.py](../src/mbll/tb/magnetic.py) | `hofstadter.py` 和 `band.py` | 随包分发斜晶格 Peierls 相位、磁哈密顿量和零场 Bloch 矩阵。磁场构造器含父提交之后的工作副本修改，需要覆盖这部分改动 | 待确认 |
+| [model.py](../src/mbll/tb/model.py) | `model.py` | 跃迁表示、轨道中心、模型读取和厄米性检查的改编版 | 已获准随库分发 |
+| [wannier90_io.py](../src/mbll/tb/wannier90_io.py) | `wannier90_io.py` | Wannier90 格式读取器，与所用快照逐字节相同 | 已获准随库分发 |
+| [magnetic.py](../src/mbll/tb/magnetic.py) | `hofstadter.py` 和 `band.py` | 斜晶格 Peierls 相位、磁哈密顿量和零场 Bloch 矩阵，含工作副本的改动 | 已获准随库分发 |
 
-## 与组内实现者确认的代码
+## 另待确认的投影和算例代码
 
 可按贡献人一次确认多项。请对方指出哪些部分由自己或所在单位授权，哪些部分另有贡献者或既有条款。
 
@@ -43,7 +43,7 @@
 
 另请基准数据的提供者确认能否随软件分发用于回归测试的 TB 能量摘录。八个 JSON 对应 square、triangular、honeycomb、kagome、tbg、mote2、snse2_aa、snse2_ab，各文件的 `spectra` 中记录对应 TB 原始存档和校验值。半磁通方格和 TBG 的 TB 能隙参照数还写在能隙验证脚本中。WSe₂ 在本项目中使用连续模型和弱场展开，各向异性三角 TB 直接由解析跃迁构造。[基准摘录](../tests/references) · [能隙验证](../tools/validate_gaps.py)
 
-## 每位合作者需要回复什么
+## 其余待确认材料的登记方式
 
 - **文件与权利人。** 列出覆盖的行、版本、可授权的个人或单位，以及需要保留的既有许可、署名和论文引用。若某个输入来自第三方，请指出来源及已有授权。
 - **项目可以分发什么。** 分别确认能否在 GitHub 公开托管原文件、当前改编版、数值数据及测试摘录，并允许 GitHub 公开仓库的查看和站内 fork。[GitHub 服务条款 D.5](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service#5-license-grant-to-other-users)

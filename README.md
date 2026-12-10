@@ -58,3 +58,5 @@ python -m pytest -q
 ```
 
 The numerical checks also compare selected subbands, gaps and weak-field coefficients against stored reference values. [Validation commands and results](docs/validation.md) · [Code and data credits](docs/provenance.md)
+
+The project-owned solver code is available under MIT. To cite a calculation, give the solver version or Git commit and the source of the model parameters you used. [License and permissions](LICENSE.md) · [Software citation](CITATION.cff)
