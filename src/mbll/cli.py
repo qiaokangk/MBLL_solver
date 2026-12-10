@@ -31,7 +31,7 @@ def main(argv=None, *, prog='mbll'):
             sub.add_argument('--energy-window', nargs=2, type=float, metavar=('LOW', 'HIGH'),
                              help='Display energy window in eV')
             sub.add_argument('--filling-window', nargs=2, type=float, metavar=('LOW', 'HIGH'),
-                             help='Open filling interval for a Wannier zoom, in carriers per cell')
+                             help='Open interval in plotted filling per cell, overriding the Wannier axis limits')
         if name in ('run', 'compare'):
             sub.add_argument(
                 '--recompute', action='store_true', help='Ignore existing numerical checkpoints'

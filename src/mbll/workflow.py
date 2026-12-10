@@ -72,6 +72,7 @@ def plan(config):
             ranges=config.spectrum.ranges,
             gap_chern=(asdict(config.spectrum.gap_chern) if config.spectrum.gap_chern else None),
             wannier=config.spectrum.gap_threshold is not None,
+            electron_filling_axis=config.spectrum.electron_filling_axis,
             wannier_density_plot=(asdict(config.spectrum.wannier_density_plot)
                                   if config.spectrum.wannier_density_plot is not None else None),
             density_reference=config.spectrum.density_reference if config.spectrum.gap_threshold is not None else None,

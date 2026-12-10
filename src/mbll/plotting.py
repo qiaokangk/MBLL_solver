@@ -125,10 +125,26 @@ def _gap_colorbar(fig, ax, mappable, label):
     bar.ax.tick_params(which='both', direction='in', length=2.5, width=.6, labelsize=8.)
 
 
-def _wannier_axes(task, data, ax, filling_window=None):
-    from matplotlib.ticker import MaxNLocator
+def _wannier_plot_data(task, data):
+    gaps, bounds = data['wannier_gaps'], data['wannier_density_bounds']
+    if task.electron_filling_axis is not None and task.density_reference == 'top':
+        # The archive counts holes from the valence top. Only the plotted ordinate changes sign.
+        gaps = gaps.copy()
+        gaps[:, 3] *= -1
+        bounds = (-bounds[1], -bounds[0])
+    return gaps, bounds
+
+
+def _wannier_axes(task, ax, bounds, filling_window=None):
+    from matplotlib.ticker import MaxNLocator, NullLocator
     _spectrum_axes(task, ax)
-    ax.set_ylim(*(filling_window if filling_window is not None else data['wannier_density_bounds']))
+    limits = task.electron_filling_axis or bounds
+    ax.set_ylim(*(filling_window if filling_window is not None else limits))
+    if task.electron_filling_axis is not None:
+        ax.yaxis.set_major_locator(MaxNLocator(nbins=5, integer=True, min_n_ticks=1))
+        ax.yaxis.set_minor_locator(NullLocator())
+        ax.set_ylabel(r'$\nu_{\rm rel}$ (per chemical cell)')
+        return
     ax.yaxis.set_major_locator(MaxNLocator(nbins=4))
     label = {'bottom': r'$n_e$ (per chemical cell)',
              'top': r'$n_h$ (per chemical cell)',
@@ -213,7 +229,7 @@ def _render_spectrum(config, task, data, *, omit_gap_labels=(), filling_window=N
         from .config import GapChern
         from .chern_key import ChernKey
         from .chern_spectrum import draw_wannier_points, minimum_display_width, wannier_window
-        gaps = data['wannier_gaps']
+        gaps, bounds = _wannier_plot_data(task, data)
         labels = data['wannier_gap_chern']
         settings = task.gap_chern or GapChern(0., task.density_reference)
         limit = settings.max_abs_chern
@@ -230,36 +246,39 @@ def _render_spectrum(config, task, data, *, omit_gap_labels=(), filling_window=N
             threshold = minimum_display_width(ax, window, config.plot.dpi, settings.cutoff_pixels)
             visible = wannier_window(gaps[:, 4], gaps[:, 5], gaps[:, 3], window, filling_window)
             area = 30./gaps[:, 6].max()
-            gaps, labels = gaps[visible], labels[visible]
-            draw_wannier_points(ax, gaps[:, 0]/gaps[:, 1], gaps[:, 3], gaps[:, 6], labels,
+            shown = gaps[visible]
+            draw_wannier_points(ax, shown[:, 0]/shown[:, 1], shown[:, 3], shown[:, 6], labels[visible],
                                 limit, settings.fill_alpha, area, minimum_width=threshold)
         else:
             ax.text(.5, .5, 'No open gaps on this mesh', ha='center', va='center', transform=ax.transAxes)
-        _wannier_axes(task, data, ax, filling_window)
+        _wannier_axes(task, ax, bounds, filling_window)
         paths.extend(_save(config, fig, 'wannier'))
         if task.wannier_density_plot is not None:
-            paths.extend(_plot_wannier_density(config, task, data, filling_window))
+            paths.extend(_plot_wannier_density(config, task, gaps, bounds, filling_window))
     return paths
 
 
 def plot_wannier_density(config, task, data):
     from .spectrum import archive_gap_data
-    return _plot_wannier_density(config, task, archive_gap_data(config, task, data))
+    prepared = archive_gap_data(config, task, data)
+    return _plot_wannier_density(config, task, *_wannier_plot_data(task, prepared))
 
 
 @publication_plot
-def _plot_wannier_density(config, task, data, filling_window=None):
+def _plot_wannier_density(config, task, gaps, bounds, filling_window=None):
     from matplotlib.colors import PowerNorm
     from .wannier_density import gaussian_gap_density
     fig, ax = _figure((SINGLE_COLUMN_WIDTH, 2.8))
-    _wannier_axes(task, data, ax, filling_window)
-    gaps = data['wannier_gaps']
+    _wannier_axes(task, ax, bounds, filling_window)
     if filling_window is not None:
         from .chern_spectrum import wannier_window
         gaps = gaps[wannier_window(gaps[:, 4], gaps[:, 5], gaps[:, 3], task.plot_window, filling_window)]
     if len(gaps):
         settings = task.wannier_density_plot
         xlim, ylim = ax.get_xlim(), ax.get_ylim()
+        if task.electron_filling_axis is not None and filling_window is None:
+            # Crop the same Gaussian image at its native filling scale.
+            ylim = bounds
         intensity = gaussian_gap_density(gaps, xlim, ylim, settings.spread, settings.grid_size)
         image = ax.imshow(intensity, extent=(*xlim, *ylim), origin='lower', aspect='auto',
                           cmap=_gap_colormap(), norm=PowerNorm(.5, vmin=0., vmax=1.),

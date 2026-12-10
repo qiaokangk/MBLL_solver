@@ -155,6 +155,7 @@ class SpectrumTask:
     dos: SpectrumDOS | None = None
     flux_mode: str = 'legacy'
     mesh_overrides: tuple = ()
+    electron_filling_axis: tuple[float, float] | None = None
 
 
 @dataclass(frozen=True)
@@ -557,11 +558,15 @@ def _spectrum(table, blocks, extra_fluxes=(), dimension_limit=10000):
     threshold = None
     reference = 'bottom'
     density_plot = None
+    electron_axis = None
     if wannier is not None:
-        keys(wannier, ('enabled', 'gap_threshold_eV', 'density_reference', 'density_plot'), 'spectrum.wannier')
+        keys(wannier, ('enabled', 'gap_threshold_eV', 'density_reference', 'density_plot', 'electron_filling_axis'),
+             'spectrum.wannier')
         reference = wannier.get('density_reference', 'bottom')
         if reference not in ('bottom', 'top', 'neutrality'):
             raise ValueError('spectrum.wannier.density_reference must be bottom, top or neutrality')
+        if 'electron_filling_axis' in wannier:
+            electron_axis = window(wannier['electron_filling_axis'], 'spectrum.wannier.electron_filling_axis')
         threshold = number(wannier.get('gap_threshold_eV', 0.), 'gap_threshold_eV')
         if threshold < 0:
             raise ValueError('gap_threshold_eV must be nonnegative')
@@ -607,7 +612,8 @@ def _spectrum(table, blocks, extra_fluxes=(), dimension_limit=10000):
                         _plot_window(table) or selection.energy_window, threshold, ranges is not None, max_step,
                         candidate_count, tuple(dimensions[pair] for pair in fluxes), reference, density_plot,
                         gap_chern, _spectrum_dos(_active(table, 'dos'), selection, blocks,
-                                                table.get('zero_field_cutoff', 6.), mesh), mode, tuple(overrides))
+                                                table.get('zero_field_cutoff', 6.), mesh), mode, tuple(overrides),
+                        electron_filling_axis=electron_axis)
 
 
 def load_config(path, *, input_text=None):

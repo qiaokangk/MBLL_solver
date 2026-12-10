@@ -128,7 +128,8 @@ enabled = true  # Default false. Enable this task or subtask.
 
 [spectrum.wannier]
 enabled = true  # Default false. Enable this task or subtask.
-density_reference = "top"  # bottom (default), top, or neutrality. Top plots hole filling.
+density_reference = "top"  # bottom (default), top, or neutrality. Top counts holes by default.
+electron_filling_axis = [-3, 0]  # Signed electrons per cell from the valence top (0). Each removed electron lowers filling by 1.
 gap_threshold_eV = 0.001  # Legacy nonnegative width field. All positive gaps are retained. Default 0 eV.
 
 [spectrum.wannier.density_plot]

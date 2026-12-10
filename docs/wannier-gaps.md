@@ -6,7 +6,7 @@ The checks use the seven packaged continuum inputs and their own spectral extrem
 
 For each flux the audit independently forms every positive interval between adjacent sampled bands. It compares `(p, q, filled rank, lower edge, upper edge)`, the signed filling, the width and the Chern congruence. It applies the display energy and filling limits, the nonzero-C rule and the physical pixel threshold to the independently enumerated rows. It then reads the coordinates and relative marker areas from the Matplotlib scatter collection.
 
-| Full input or view | Fluxes | All positive internal gaps | Rebuilt Chern rows | Rebuilt Wannier rows | One pixel (meV) | Points with the old 20 meV table | Points after redraw |
+| Full input or view | Fluxes | All positive internal gaps | Rebuilt Chern rows | Rebuilt Wannier rows | One pixel (meV) | Points with the old 20 meV table | Points after redraw, before axis clipping |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | Honeycomb | 513 | 32,968 | 32,968 | 32,968 | 0.55883 | 5,464 | 23,814 |
 | Kagome | 513 | 49,657 | 49,657 | 49,657 | 0.78740 | 6,690 | 31,425 |
@@ -19,7 +19,29 @@ For each flux the audit independently forms every positive interval between adja
 
 The complete, unmodified release outputs already contain the positive gaps in the reporting window. Their original scatter counts agree with the last column. The TBG and TMD Chern tables include some extra link endpoints outside that window. Those endpoints belong to the spectrum shading. The Wannier scatter only takes rows whose open energy interval intersects the display window.
 
-The scalar plots use the full sampled energy extent and fillings 0–2 (honeycomb) and 0–3 (kagome). TBG uses −100 to 100 meV and a neutrality reference. The central view uses ±4.43628441 meV, 1.2 times the zero-field flat-pair extrema, with strict filling −1 < ν < 1. Of the 11,157 gaps intersecting the TBG zoom energy window, 10,659 lie strictly inside the filling window, 10,413 have finite nonzero C, and 7,740 reach the 3.909 µeV pixel threshold. MoTe₂ and WSe₂ use −20 to 35 meV and −50 to 20 meV respectively and display hole filling from the top. Both SnSe₂ plots use −10 to 150 meV and the bottom reference of the spin-mixed Hamiltonian. In honeycomb the actual 18 × 18 mesh at φ = 1/3 gives the third gap 6.964737719 meV, or 0.0914011864 Eₐ. Its occupied Chern number is +3. The restored scatter contains the point (1/3, 1).
+The scalar plots use the full sampled energy extent and fillings 0–2 (honeycomb) and 0–3 (kagome). TBG uses −100 to 100 meV and a neutrality reference. The central view uses ±4.43628441 meV, 1.2 times the zero-field flat-pair extrema, with strict filling −1 < ν < 1. Of the 11,157 gaps intersecting the TBG zoom energy window, 10,659 lie strictly inside the filling window, 10,413 have finite nonzero C, and 7,740 reach the 3.909 µeV pixel threshold. MoTe₂ and WSe₂ use −20 to 35 meV and −50 to 20 meV respectively. Their archives count holes from the valence top. Both SnSe₂ plots use −10 to 150 meV and the bottom reference of the spin-mixed Hamiltonian. In honeycomb the actual 18 × 18 mesh at φ = 1/3 gives the third gap 6.964737719 meV, or 0.0914011864 Eₐ. Its occupied Chern number is +3. The restored scatter contains the point (1/3, 1).
+
+## Signed filling in the moiré orbital diagrams
+
+The three production profiles use signed relative electron filling per chemical cell. In MoTe₂ and WSe₂ the top of the valence bands is zero. Moving down by one electron per cell takes the plotted filling to −1. The main views crop the axes after drawing all pixel-resolved nonzero-C gaps. Both axis edges are included. The TBG central-pair zoom selects the open interval (−1, 1) at its magnified energy scale.
+
+| View | Filling ticks | Scatter points | Point centers in view | At lower / upper edge |
+|---|---|---:|---:|---:|
+| TBG | −2, −1, 0, 1, 2 | 13,486 | 10,166 | 10 / 10 |
+| TBG central pair | −1, 0, 1 | 7,740 | 7,740 | 0 / 0 |
+| AA-MoTe₂ | −3, −2, −1, 0 | 22,213 | 18,426 | 0 / 0 |
+| AA-WSe₂ | −3, −2, −1, 0 | 26,623 | 25,110 | 27 / 0 |
+
+These commands use production spectra saved under `out/paper-run/<case>/data/`. For a run saved in the default case directory, omit `--archive` to read `cases/<case>/out/paper/data/spectrum.npz`. Each redraw writes `figure/wannier.png` and `figure/wannier.pdf` below its output directory.
+
+```sh
+python solver.py replot cases/tbg/paper.toml --archive out/paper-run/tbg/data/spectrum.npz --out out/fig4-filling/tbg
+python solver.py replot cases/tbg/paper.toml --archive out/paper-run/tbg/data/spectrum.npz --energy-window -0.004436284409858623 0.004436284409857647 --filling-window -1 1 --out out/fig4-filling/tbg-flat
+python solver.py replot cases/mote2/paper.toml --archive out/paper-run/mote2/data/spectrum.npz --out out/fig4-filling/mote2
+python solver.py replot cases/wse2/paper.toml --archive out/paper-run/wse2/data/spectrum.npz --out out/fig4-filling/wse2
+```
+
+To reproduce the counts, use `python tools/validate_wannier.py` with the same case, archive and zoom arguments, omitting `--out`. It compares every scatter coordinate, marker area and Chern color to the independent gap enumeration and reports the axis limits, ticks and number of point centers on each edge.
 
 ## Calculation, reuse and archived redraw
 

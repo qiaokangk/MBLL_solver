@@ -105,6 +105,8 @@ def parameter_changes(previous_text, current_text):
             active = current.get('spectrum', {}).get('wannier', {}).get('density_plot', {}).get('enabled', False)
             effect = ('ignored while the Wannier density plot is disabled'
                       if not active and not key.endswith('.enabled') else 'figures only')
+        elif key.startswith('spectrum.wannier.electron_filling_axis['):
+            effect = 'figures only'
         elif key.startswith('spectrum.dos.'):
             effect = 'update the flux-scan DOS from sampled eigenvalues and optional zero-field residues'
         elif key.startswith(('spectrum.wannier.', 'spectrum.ranges.', 'spectrum.gap_chern.', 'spectrum.energy_window_eV')):

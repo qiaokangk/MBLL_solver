@@ -146,6 +146,12 @@ def audit(config, archive, floor=None, zoom=None, filling=None, rows_path=None):
         clean, clean_labels = check_tables(data, raw, config.spectrum.selection.energy_window, sign)
     render = plotting._render_spectrum
 
+    def plot_rows(rows):
+        if task.electron_filling_axis is not None and sign < 0:
+            rows = rows.copy()
+            rows[:, 3] *= -1
+        return rows
+
     def checked_render(config, task, prepared, **kwargs):
         expected, labels = check_tables(prepared, raw, task.selection.energy_window, sign)
         if clean is not None:
@@ -156,32 +162,56 @@ def audit(config, archive, floor=None, zoom=None, filling=None, rows_path=None):
         report.update(chern=len(prepared['gap_chern']), fan=len(expected))
         ranges = data['band_ranges']
         window = task.plot_window or (ranges[:, 3].min(), ranges[:, 4].max())
-        bounds = filling if filling is not None else prepared['wannier_density_bounds']
+        expected = plot_rows(expected)
+        axis = task.electron_filling_axis or prepared['wannier_density_bounds']
+        bounds = filling if filling is not None else axis
         limit = task.gap_chern.max_abs_chern
+        if limit is None:
+            limit = int(np.abs(labels[np.isfinite(labels)]).max(initial=0))
 
         def check_artist(config, fig, stem):
             if stem == 'wannier':
                 ax = fig.axes[0]
+                if bounds[0] < bounds[1]:
+                    np.testing.assert_array_equal(ax.get_ylim(), bounds)
+                ticks = [float(y) for y in ax.get_yticks() if bounds[0] <= y <= bounds[1]]
+                if task.electron_filling_axis is not None:
+                    assert r'\nu_{\rm rel}' in ax.get_ylabel()
+                    assert len(ax.get_yticks(minor=True)) == 0
+                    if bounds[1]-bounds[0] >= 1:
+                        assert all(y.is_integer() for y in ticks)
+                    if 1 <= bounds[1]-bounds[0] <= 4:
+                        np.testing.assert_array_equal(ticks, np.arange(np.ceil(bounds[0]), np.floor(bounds[1])+1))
                 height = ax.get_position().height * fig.get_figheight() * config.plot.dpi
                 pixel_width = task.gap_chern.cutoff_pixels * (window[1]-window[0]) / height
                 stages = {}
                 shown = visible_mask(expected, labels, window, bounds, pixel_width, limit,
                                      open_bounds=filling is not None, stages=stages)
                 if rows_path is not None:
-                    write_rows(rows_path, raw, task.selection.energy_window, labels, shown)
+                    write_rows(rows_path, plot_rows(raw), task.selection.energy_window, labels, shown)
                 actual = np.vstack([c.get_offsets() for c in ax.collections]) if ax.collections else np.empty((0, 2))
                 sizes = np.concatenate([c.get_sizes() for c in ax.collections]) if ax.collections else np.empty(0)
-                selected = scatter_rows(expected, labels, window, bounds, pixel_width, limit,
-                                        open_bounds=filling is not None)
+                # The main view clips the axes after plotting. A zoom selects its open interval first.
+                selected_bounds = filling if filling is not None else (-np.inf, np.inf)
+                indices = np.flatnonzero(visible_mask(expected, labels, window, selected_bounds, pixel_width,
+                                                      limit, open_bounds=filling is not None))
+                indices = indices[np.argsort(expected[indices, 6], kind='stable')]
+                selected = expected[indices]
                 coords = np.column_stack((selected[:, 0]/selected[:, 1], selected[:, 3]))
                 np.testing.assert_array_equal(actual, coords)
                 if len(sizes):
-                    np.testing.assert_allclose(sizes/sizes.max(), selected[:, 6]/selected[:, 6].max(),
-                                               rtol=1e-13, atol=0)
-                before = scatter_rows(source['wannier_gaps'], source['wannier_gap_chern'], window, bounds,
+                    from mbll.chern_spectrum import display_colors
+                    np.testing.assert_allclose(sizes, 30*selected[:, 6]/expected[:, 6].max(), rtol=1e-13, atol=0)
+                    rgb = np.vstack([c.get_facecolors()[:, :3] for c in ax.collections])
+                    np.testing.assert_array_equal(rgb, display_colors(labels[indices], limit, task.gap_chern.fill_alpha))
+                on_axis = (actual[:, 1] >= bounds[0]) & (actual[:, 1] <= bounds[1])
+                assert on_axis.sum() == shown.sum()
+                before = scatter_rows(plot_rows(source['wannier_gaps']), source['wannier_gap_chern'], window, bounds,
                                       pixel_width, limit, open_bounds=filling is not None)
                 report.update(energy_eV=list(window), filling=list(bounds), pixel_eV=float(pixel_width),
-                              source_visible=len(before), drawn=len(actual), stages=stages)
+                              ticks=ticks, ylabel=ax.get_ylabel(), scatter_points=len(actual),
+                              at_axis_edges=[int((actual[:, 1] == edge).sum()) for edge in bounds],
+                              source_visible=len(before), drawn=int(on_axis.sum()), stages=stages)
             fig.clear()
             return []
 

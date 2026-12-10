@@ -4,6 +4,8 @@ The AA continuum calculation uses a 3.15° moiré cell and the FH+SH amplitudes 
 
 The Wannier target contains the three highest valence bands. The highest two individual Chern numbers are +1 and −1. Weak-field inputs distinguish V1 and V1–2.
 
+The production Wannier diagram uses relative electron filling from −3 to 0. Zero is the valence top. The quick profile displays the positive hole count. [Redraw commands and point counts](../../docs/wannier-gaps.md#signed-filling-in-the-moiré-orbital-diagrams)
+
 The full profile uses a 24 × 24 reference magnetic mesh, q_max=50, the closed range [-1, 1], and N=ceil(36/|φ|). The zero-field path cutoff is 6 G_min. The quick profile uses the same physical parameters, a 2.5 G_min plane-wave disk and 6 fluxes.
 
 Run from the repository root.

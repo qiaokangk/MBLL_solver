@@ -17,6 +17,45 @@ from mbll.storage import save_npz
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def test_electron_filling_axis_clips_after_pixel_selection(monkeypatch):
+    cfg = load_config(ROOT/'cases/mote2/paper.toml')
+    task = replace(cfg.spectrum, ranges=False, gap_chern=None, fluxes=((0, 1), (1, 3)),
+                   plot_window=(0., .01), wannier_density_plot=replace(cfg.spectrum.wannier_density_plot,
+                                                                      grid_size=(32, 32)))
+    holes = np.array([0., 1.5, 3., 4., 2., 1., 2.5])
+    widths = np.array([.002, .003, .004, .005, 1.e-9, .003, .003])
+    gaps = np.array([[1, 3, i, n, .001, .001+w, w] for i, (n, w) in enumerate(zip(holes, widths))])
+    data = dict(wannier_density_bounds=[0., 4.], wannier_gaps=gaps,
+                wannier_gap_chern=np.array([1, -1, 2, -2, 1, 0, np.nan]))
+    monkeypatch.setattr(plotting, '_save', lambda config, fig, stem: [fig.axes[0]])
+    ordinary, ordinary_density = plotting._render_spectrum(cfg, replace(task, electron_filling_axis=None), data)
+    main, density = plotting._render_spectrum(cfg, task, data)
+    zoom, _ = plotting._render_spectrum(cfg, task, data, filling_window=(-3, 0))
+    assert ordinary.get_ylabel().startswith('$n_h$')
+    assert main.get_ylabel().startswith(r'$\nu_{\rm rel}$')
+    np.testing.assert_array_equal(main.get_yticks(), [-3, -2, -1, 0])
+    np.testing.assert_array_equal(main.get_yticks(minor=True), [])
+    # Keep both boundaries and even the off-screen point in the main collection.
+    # The subpixel gap, zero C and unassigned C never reach the collection.
+    original, signed = ordinary.collections[0], main.collections[0]
+    np.testing.assert_array_equal(original.get_offsets()[:, 1], [0, 1.5, 3, 4])
+    np.testing.assert_array_equal(signed.get_offsets(), original.get_offsets()*[1, -1])
+    np.testing.assert_array_equal(signed.get_facecolors(), original.get_facecolors())
+    np.testing.assert_array_equal(signed.get_sizes(), original.get_sizes())
+    np.testing.assert_array_equal(main.get_ylim(), [-3, 0])
+    np.testing.assert_array_equal(zoom.collections[0].get_offsets(), [[1/3, -1.5]])
+    np.testing.assert_array_equal(density.get_ylim(), [-3, 0])
+    np.testing.assert_array_equal(density.images[0].get_extent()[2:], [-4, 0])
+    np.testing.assert_allclose(density.images[0].get_array(), ordinary_density.images[0].get_array()[::-1])
+    np.testing.assert_array_equal(data['wannier_gaps'][:, 3], holes)
+
+
+@pytest.mark.parametrize(('case', 'bounds'), [('tbg', (-2, 2)), ('mote2', (-3, 0)), ('wse2', (-3, 0))])
+def test_paper_electron_filling_limits(case, bounds):
+    assert load_config(ROOT/f'cases/{case}/paper.toml').spectrum.electron_filling_axis == bounds
+    assert load_config(ROOT/f'cases/{case}/quick.toml').spectrum.electron_filling_axis is None
+
+
 def test_thresholded_archive_and_export_reuse(tmp_path):
     case = ROOT/'cases/kagome'
     doc = tomlkit.parse((case/'quick.toml').read_text())
