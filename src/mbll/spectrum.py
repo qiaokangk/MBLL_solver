@@ -1,5 +1,7 @@
 """Flux checkpoints, complete selected spectra, and independent postprocessing."""
+from collections import ChainMap
 from dataclasses import asdict, replace
+import hashlib
 import numpy as np
 from .sampling import magnetic_mesh, mesh_shape
 from .calculation import build_solver, solve_points, diagnostics
@@ -68,22 +70,56 @@ def _channel_sum_for(pairs, edges, references, rank_limits, window):
     return sum_channel_gaps(pairs, blocks, [1]*len(blocks), rank_limits=rank_limits, window=window)
 
 
-def _archived_channel_gap_inputs(config, task, pairs, reference_names):
-    """Recover full channel edges for old direct-sum exports, including locally truncated bands."""
+def _archived_channel_gap_inputs(config, task, data, reference_names):
+    """Read complete channel grids from a legacy joint export or its original checkpoints."""
+    from .config import block_dimension
     from .resume import Resume
     resume = Resume(config)
     edges = [[] for _ in config.external_flavors]
     references = {name: [] for name in reference_names}
     selection = replace(task.selection, energy_window=None)
-    for p, q in pairs:
+    pairs = data['flux_pairs']
+    offsets = data.get('flux_offsets', np.zeros(len(pairs)+1, int))
+    ids, ranks, energies = data.get('external_flavor'), data.get('flavor_band'), data.get('energy_eV')
+    local_edges = data.get('external_band_ranges', np.empty((0, 6)))
+    grouped_edges = _flux_slices(local_edges) if len(local_edges) else [None]*len(pairs)
+    groups = _flux_slices(_archive_ranges(data))
+    for (p, q), start, stop, merged, local_edges in zip(pairs, offsets[:-1], offsets[1:], groups, grouped_edges, strict=True):
         p, q = int(p), int(q)
         shape = dict(task.mesh_overrides).get((p, q), mesh_shape(q, task.k_mesh, task.k_mesh_min))
         points = magnetic_mesh(q, shape)
         counts = {name: [] for name in reference_names}
-        for i, (block, select) in enumerate(block_selections(config, selection, p, q, task.zero_field_cutoff)):
-            sig = resume.signature('spectrum', p, q, points, cutoff=task.zero_field_cutoff, config=block)
-            arrays, info, _ = _block_grid(block, p, q, points, shape, select, sig, resume, lambda _: None)
-            edges[i].append(sampled_band_ranges(p, q, arrays['energy_eV'])[:, 3:])
+        blocks = block_selections(config, selection, p, q, task.zero_field_cutoff)
+        dimensions = [block_dimension(block.model, block.basis, p, q, task.zero_field_cutoff) for block, _ in blocks]
+        for i, ((block, select), dimension) in enumerate(zip(blocks, dimensions, strict=True)):
+            count = select.count(q, dimension=dimension) or dimension
+            info = dict(p=p, q=q, dimension=dimension, n_levels=block.basis.levels(p, q) if p else 0,
+                        plane_wave_cutoff=task.zero_field_cutoff)
+            if p:
+                info['flavor_levels'] = block.basis.flavor_levels(p, q, block.model.flavors)
+            block_edges = None
+            if local_edges is not None and len(merged) == sum(dimensions):
+                local = local_edges[local_edges[:, 2] == i]
+                if np.array_equal(local[:, 3], np.arange(dimension)):
+                    block_edges = local[:, 4:]
+            if block_edges is None and ids is not None and ranks is not None and energies is not None:
+                keep = ids[start:stop] == i
+                local = ranks[start:stop][keep]
+                if (len(local) == len(points)*count and
+                        np.all(keep.reshape(len(points), -1).sum(axis=1) == count) and
+                        np.all(local.reshape(-1, count) == np.arange(count))):
+                    values = energies[start:stop][keep].reshape(-1, count)
+                    block_edges = sampled_band_ranges(p, q, values)[:, 3:]
+            if block_edges is None:
+                sig = resume.signature('spectrum', p, q, points, cutoff=task.zero_field_cutoff, config=block)
+                cached = resume.load(sig, select, q)
+                if cached is None:
+                    raise ValueError(f'Incomplete independent channel {i} at {p}/{q}: supply the original '
+                                     'channel checkpoints or regenerate the spectrum with the run command')
+                arrays, meta = cached
+                block_edges = sampled_band_ranges(p, q, arrays['energy_eV'][:, :count])[:, 3:]
+                info = meta['info']
+            edges[i].append(block_edges)
             for name in counts:
                 counts[name].append(reference_from_record(block, info, name)[0])
         for name in counts:
@@ -91,25 +127,109 @@ def _archived_channel_gap_inputs(config, task, pairs, reference_names):
     return edges, references
 
 
-def relabel_external_archive(config, task, data, window=None):
-    """Relabel a legacy joint export using its original independent blocks and ranks."""
-    pairs = data['flux_pairs']
+def _archive_ranges(data):
+    if 'band_ranges' in data:
+        ranges = data['band_ranges']
+        if len(ranges):
+            return ranges
+    # Earlier Wannier-only exports kept the momentum-major, band-minor eigenvalues.
+    if not all(key in data for key in ('flux_offsets', 'energy_eV', 'band')):
+        raise ValueError('Redrawing gaps requires complete band edges or momentum-resolved band energies')
+    offsets, energies, ranks = data['flux_offsets'], data['energy_eV'], data['band']
+    blocks = []
+    for (p, q), i, j in zip(data['flux_pairs'], offsets[:-1], offsets[1:], strict=True):
+        n = int(ranks[i:j].max(initial=-1)) + 1
+        if not n or (j-i) % n or not np.all(ranks[i:j].reshape(-1, n) == np.arange(n)):
+            raise ValueError(f'Incomplete momentum-resolved band ranks at {p}/{q}')
+        blocks.append(sampled_band_ranges(p, q, energies[i:j].reshape(-1, n)))
+    return np.concatenate(blocks)
+
+
+def _archive_reference(config, data, name, task):
+    if name == 'bottom':
+        return np.zeros(len(data['flux_pairs']))
+    if 'dimensions' in data:
+        if name == 'top':
+            return data['dimensions']
+        from .kinetic import has_chiral_flavor_symmetry
+        if name == 'neutrality' and has_chiral_flavor_symmetry(config.model.kinetic):
+            return np.asarray(data['dimensions'])/2
+    for prefix, configured in (('wannier', task.density_reference),
+                               ('gap_chern', task.gap_chern.density_reference if task.gap_chern else None)):
+        key = prefix + '_reference_bands'
+        if key in data and str(data.get(prefix + '_density_reference', configured)) == name:
+            return data[key]
+    raise ValueError(f'This spectrum archive lacks the reference counts for {name} filling')
+
+
+def _flux_slices(ranges):
+    breaks = np.flatnonzero(np.any(ranges[1:, :2] != ranges[:-1, :2], axis=1)) + 1
+    return np.split(ranges, breaks)
+
+
+def archive_gap_data(config, task, data):
+    """Derive both gap tables from their physical source, even for already-labeled archives."""
     names = {task.density_reference} if task.gap_threshold is not None else set()
     if task.gap_chern is not None:
         names.add(task.gap_chern.density_reference)
-    edges, refs = _archived_channel_gap_inputs(config, task, pairs, names)
-    band = data['band']
-    rank_limits = band[np.asarray(data['flux_offsets'])[1:]-1]+1
-    tables = {name: _channel_sum_for(pairs, edges, refs[name], rank_limits, window) for name in names}
-    updated = dict(gap_label_method='channel_sum')
+    if not names:
+        return data
+    pairs, ranges = data['flux_pairs'], _archive_ranges(data)
+    window = task.selection.energy_window
+    groups = _flux_slices(ranges)
+    if [tuple(group[0, :2]) for group in groups] != list(map(tuple, pairs)):
+        raise ValueError('The band ranges must cover the archived flux pairs in order')
+    multiple = len(config.external_flavors) > 1
+    if 'external_flavor_labels' in data and len(data['external_flavor_labels']) != len(config.external_flavors):
+        raise ValueError('The external channels in the spectrum and case input differ')
+    if multiple:
+        if 'gap_channel_band_ranges' in data and all('gap_channel_reference_' + name in data for name in names):
+            channel_ranges = data['gap_channel_band_ranges']
+            edges = [[group[:, 4:] for group in _flux_slices(channel_ranges[channel_ranges[:, 2] == i])]
+                     for i in range(len(config.external_flavors))]
+            refs = {name: data['gap_channel_reference_' + name] for name in names}
+        else:
+            edges, refs = _archived_channel_gap_inputs(config, task, data, names)
+        limits = [len(group) for group in groups]
+        tables = {name: _channel_sum_for(pairs, edges, refs[name], limits, window) for name in names}
+        references = {name: np.sum(refs[name], axis=1) for name in names}
+    else:
+        references = {name: _archive_reference(config, data, name, task) for name in names}
+        tables = {name: label_gaps(pairs, ranges, ref, window=window) for name, ref in references.items()}
+    updates = dict(band_ranges=ranges, gap_label_method='channel_sum' if multiple else 'descending_q')
     if task.gap_chern is not None:
         name = task.gap_chern.density_reference
-        updated['gap_chern'], updated['gap_chern_links'] = tables[name]
+        updates['gap_chern'], updates['gap_chern_links'] = tables[name]
+        updates.update(gap_chern_density_reference=name, gap_chern_reference_bands=references[name])
     if task.gap_threshold is not None:
-        fan, _ = tables[task.density_reference]
-        updated['wannier_gaps'], updated['wannier_gap_chern'] = wannier_gap_table(
-            fan, data['wannier_density_sign'], window)
-    return updated
+        name = task.density_reference
+        sign = -1 if name == 'top' else 1
+        fan, labels = wannier_gap_table(tables[name][0], sign, window)
+        bounds = [0., 0.]
+        for (_, q), bands, ref in zip(pairs, groups, references[name], strict=True):
+            if window is not None:
+                bands = bands[(bands[:, 4] > window[0]) & (bands[:, 3] <= window[1])]
+            if len(bands):
+                ends = sign * (np.array([bands[0, 2], bands[-1, 2]+1])-ref) / q
+                bounds = [min(bounds[0], *ends), max(bounds[1], *ends)]
+        updates.update(wannier_gaps=fan, wannier_gap_chern=labels, wannier_density_reference=name,
+                       wannier_reference_bands=references[name], wannier_density_sign=sign,
+                       wannier_density_bounds=[min(bounds[0], fan[:, 3].min(initial=0.)),
+                                               max(bounds[1], fan[:, 3].max(initial=0.))])
+    return ChainMap(updates, data)
+
+
+def relabel_external_archive(config, task, data, window=None):
+    """Return updated gap fields for case scripts using the legacy archive reader."""
+    if task.gap_threshold is None and task.gap_chern is None:
+        return {'gap_label_method': 'channel_sum'}
+    task = replace(task, selection=replace(task.selection, energy_window=window))
+    return archive_gap_data(config, task, data).maps[0]
+
+
+def _file_digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream, 'sha256').hexdigest()
 
 
 def run_spectrum(config, emit=print, *, resume=None):
@@ -150,6 +270,13 @@ def run_spectrum(config, emit=print, *, resume=None):
     view = None if resume is None else resume.view_signature('spectrum', dict(
         grids=[job[-1] for job in jobs], task=view_settings))
     previous = None if resume is None else resume.previous_view('spectrum', view)
+    archive = directory/'data'/'spectrum.npz'
+    if previous is not None and reference_names:
+        # The input and paths alone cannot detect a replaced, width-filtered gap table.
+        hashes = previous[1].get('gap_export_sha256', {})
+        if not hashes or any(_file_digest(directory / name) != saved for name, saved in hashes.items()):
+            emit('Rebuild spectrum gap exports from grids: gap data or figures have changed')
+            previous = None
     if previous is not None:
         info = previous[1]
         info['resume'] = dict(reused_grids=grid_count, calculated_grids=0)
@@ -238,6 +365,16 @@ def run_spectrum(config, emit=print, *, resume=None):
                   mesh_domain='reduced', mesh_center='Gamma')
     if multiple:
         packed['external_band_ranges'] = np.asarray(flavor_ranges, float).reshape(-1, 6)
+    if multiple and reference_names:
+        # A global band-count cutoff can remove part of a local band at some momenta.
+        # Keep the complete pre-merge edges and reference counts for independent redraws.
+        packed['gap_channel_band_ranges'] = np.concatenate([
+            np.column_stack((np.full(len(edges), p), np.full(len(edges), q), np.full(len(edges), i),
+                             np.arange(len(edges)), edges))
+            for i, block in enumerate(channel_edges)
+            for (p, q), edges in zip(task.fluxes, block, strict=True)])
+        for name, counts in channel_refs.items():
+            packed['gap_channel_reference_' + name] = np.asarray(counts)
     if wannier:
         packed.update(wannier_density_reference=task.density_reference,
                       wannier_reference_bands=np.array(references),
@@ -294,12 +431,10 @@ def run_spectrum(config, emit=print, *, resume=None):
                                                          max(density_bounds[1], table[:, 3].max())])
             info['wannier_density_bounds'] = packed['wannier_density_bounds'].tolist()
         packed['gap_label_method'] = method
-    if not (task.ranges or chern is not None):
-        packed['band_ranges'] = np.empty((0, 5))
     if resume is not None:
         resume.begin_view('spectrum')
-    paths = [save_npz(directory/'data'/'spectrum.npz', **packed),
-             save_json(directory/'data'/'spectrum.json', info),
+    save_npz(archive, **packed)
+    paths = [archive,
              save_table(directory/'data'/'spectrum.dat',
                         np.column_stack([packed[key] for key in columns]),
                         'k = k1*b1/q + k2*b2/q; Gamma-centered reduced mesh\ncolumns: '+' '.join(columns))]
@@ -318,8 +453,15 @@ def run_spectrum(config, emit=print, *, resume=None):
                      'Signed electron filling relative to '+chern.density_reference+
                      '. Undetermined labels are NaN.\ncolumns: '+' '.join(names)))
     if config.plot.enabled:
-        from .plotting import plot_spectrum
-        paths.extend(plot_spectrum(config, task, packed))
+        from .plotting import _render_spectrum
+        paths.extend(_render_spectrum(config, task, packed))
+    if reference_names:
+        gap_outputs = {'spectrum.npz', 'spectrum_gap_chern.dat'}
+        gap_figures = {'spectrum_gap_chern', 'wannier', 'wannier_density'}
+        info['gap_export_sha256'] = {
+            str(path.relative_to(directory)): _file_digest(path) for path in paths
+            if path.name in gap_outputs or (path.parent.name == 'figure' and path.stem in gap_figures)}
+    paths.append(save_json(directory/'data'/'spectrum.json', info))
     if resume is not None:
         resume.finish_view('spectrum', view, paths, info)
     return paths, info

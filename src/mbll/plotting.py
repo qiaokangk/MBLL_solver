@@ -125,10 +125,10 @@ def _gap_colorbar(fig, ax, mappable, label):
     bar.ax.tick_params(which='both', direction='in', length=2.5, width=.6, labelsize=8.)
 
 
-def _wannier_axes(task, data, ax):
+def _wannier_axes(task, data, ax, filling_window=None):
     from matplotlib.ticker import MaxNLocator
     _spectrum_axes(task, ax)
-    ax.set_ylim(*data['wannier_density_bounds'])
+    ax.set_ylim(*(filling_window if filling_window is not None else data['wannier_density_bounds']))
     ax.yaxis.set_major_locator(MaxNLocator(nbins=4))
     label = {'bottom': r'$n_e$ (per chemical cell)',
              'top': r'$n_h$ (per chemical cell)',
@@ -188,68 +188,21 @@ def draw_spectrum_ranges(ax, config, task, data):
     _spectrum_axes(task, ax)
 
 
-def _archived_wannier_reference(task, data):
-    # Some field archives saved only the Chern reference and the full subband ranges.
-    reference = task.density_reference
-    if reference == str(data.get('gap_chern_density_reference', '')):
-        refs = data['gap_chern_reference_bands']
-    elif reference == 'bottom':
-        refs = np.zeros(len(data['flux_pairs']))
-    else:
-        raise ValueError(f'This spectrum archive has no reference counts for {reference} filling')
-    sign = -1 if reference == 'top' else 1
-    by_flux = dict(zip(map(tuple, data['flux_pairs']), refs, strict=True))
-    bands = data['band_ranges']
-    window = task.selection.energy_window
-    if window is not None:
-        bands = bands[(bands[:, 4] > window[0]) & (bands[:, 3] <= window[1])]
-    offsets = np.array([by_flux[p,q] for p,q in bands[:, :2]])
-    first = sign*(bands[:, 2]-offsets)/bands[:, 1]
-    last = first+sign/bands[:, 1]
-    bounds = (min(first.min(initial=0.), last.min(initial=0.)), max(first.max(initial=0.), last.max(initial=0.)))
-    return dict(wannier_reference_bands=refs, wannier_density_sign=sign, wannier_density_bounds=bounds)
+def plot_spectrum(config, task, data, *, omit_gap_labels=(), filling_window=None, archive_config=None):
+    """Redraw an archive from band edges, irrespective of its saved label method or width floor."""
+    from .spectrum import archive_gap_data
+    prepared = archive_gap_data(archive_config or config, task, data)
+    return _render_spectrum(config, task, prepared, omit_gap_labels=omit_gap_labels, filling_window=filling_window)
 
 
 @publication_plot
-def plot_spectrum(config, task, data, *, omit_gap_labels=()):
-    # Standalone case plotters can open archives produced before denominator-ordered labels.
-    from collections import ChainMap
-    if task.gap_threshold is not None and 'wannier_reference_bands' not in data and 'gap_chern_reference_bands' in data:
-        data = ChainMap(_archived_wannier_reference(task, data), data)
-    if (len(data.get('external_flavor_labels', ())) > 1 and
-            str(data.get('gap_label_method', '')) != 'channel_sum' and
-            (task.gap_chern is not None or task.gap_threshold is not None)):
-        from .spectrum import relabel_external_archive
-        data = ChainMap(relabel_external_archive(config, task, data, task.selection.energy_window), data)
-    elif ('gap_chern_reference_bands' in data or 'wannier_reference_bands' in data) and (
-            'gap_label_method' not in data or (task.gap_threshold is not None and 'wannier_gap_chern' not in data)):
-        from .gap_chern import label_gaps, wannier_gap_table
-        ranges = data['band_ranges']
-        if not len(ranges):
-            # Older Wannier-only runs stored eigenvalues in momentum-major, band-minor order.
-            from .spectrum import sampled_band_ranges
-            pairs, offsets = data['flux_pairs'], data['flux_offsets']
-            energies, ranks = data['energy_eV'], data['band']
-            ranges = np.concatenate([sampled_band_ranges(p, q, energies[i:j].reshape(-1, int(ranks[j-1])+1))
-                                     for (p, q), i, j in zip(pairs, offsets[:-1], offsets[1:], strict=True)])
-        updated = {}
-        table = None
-        window = task.selection.energy_window
-        if task.gap_chern is not None:
-            table, links = label_gaps(data['flux_pairs'], ranges,
-                                      data['gap_chern_reference_bands'], window=window)
-            updated.update(gap_chern=table, gap_chern_links=links)
-        if task.gap_threshold is not None:
-            refs = data['wannier_reference_bands']
-            if table is None or not np.array_equal(refs, data['gap_chern_reference_bands']):
-                table, _ = label_gaps(data['flux_pairs'], ranges, refs, window=window)
-            updated['wannier_gaps'], updated['wannier_gap_chern'] = wannier_gap_table(
-                table, data['wannier_density_sign'], window)
-        data = ChainMap(updated, data)
+def _render_spectrum(config, task, data, *, omit_gap_labels=(), filling_window=None):
+    """Render freshly derived spectrum tables from the solver or the archive reader."""
     paths = []
-    fig, ax = _figure((SINGLE_COLUMN_WIDTH, 2.8))
-    draw_spectrum_points(ax, config, task, data)
-    paths.extend(_save(config, fig, 'spectrum'))
+    if 'energy_eV' in data and 'flux' in data:
+        fig, ax = _figure((SINGLE_COLUMN_WIDTH, 2.8))
+        draw_spectrum_points(ax, config, task, data)
+        paths.extend(_save(config, fig, 'spectrum'))
     if task.ranges and len(data['band_ranges']):
         fig, ax, _ = _range_figure()
         draw_spectrum_ranges(ax, config, task, data)
@@ -259,7 +212,7 @@ def plot_spectrum(config, task, data, *, omit_gap_labels=()):
     if task.gap_threshold is not None:
         from .config import GapChern
         from .chern_key import ChernKey
-        from .chern_spectrum import draw_wannier_points, minimum_display_width
+        from .chern_spectrum import draw_wannier_points, minimum_display_width, wannier_window
         gaps = data['wannier_gaps']
         labels = data['wannier_gap_chern']
         settings = task.gap_chern or GapChern(0., task.density_reference)
@@ -275,27 +228,35 @@ def plot_spectrum(config, task, data, *, omit_gap_labels=()):
                 bands = data['band_ranges']
                 window = (bands[:, 3].min(), bands[:, 4].max()) if len(bands) else (gaps[:, 4].min(), gaps[:, 5].max())
             threshold = minimum_display_width(ax, window, config.plot.dpi, settings.cutoff_pixels)
-            visible = (gaps[:, 4] < window[1]) & (gaps[:, 5] > window[0])
+            visible = wannier_window(gaps[:, 4], gaps[:, 5], gaps[:, 3], window, filling_window)
             area = 30./gaps[:, 6].max()
             gaps, labels = gaps[visible], labels[visible]
             draw_wannier_points(ax, gaps[:, 0]/gaps[:, 1], gaps[:, 3], gaps[:, 6], labels,
                                 limit, settings.fill_alpha, area, minimum_width=threshold)
         else:
             ax.text(.5, .5, 'No open gaps on this mesh', ha='center', va='center', transform=ax.transAxes)
-        _wannier_axes(task, data, ax)
+        _wannier_axes(task, data, ax, filling_window)
         paths.extend(_save(config, fig, 'wannier'))
         if task.wannier_density_plot is not None:
-            paths.extend(plot_wannier_density(config, task, data))
+            paths.extend(_plot_wannier_density(config, task, data, filling_window))
     return paths
 
 
-@publication_plot
 def plot_wannier_density(config, task, data):
+    from .spectrum import archive_gap_data
+    return _plot_wannier_density(config, task, archive_gap_data(config, task, data))
+
+
+@publication_plot
+def _plot_wannier_density(config, task, data, filling_window=None):
     from matplotlib.colors import PowerNorm
     from .wannier_density import gaussian_gap_density
     fig, ax = _figure((SINGLE_COLUMN_WIDTH, 2.8))
-    _wannier_axes(task, data, ax)
+    _wannier_axes(task, data, ax, filling_window)
     gaps = data['wannier_gaps']
+    if filling_window is not None:
+        from .chern_spectrum import wannier_window
+        gaps = gaps[wannier_window(gaps[:, 4], gaps[:, 5], gaps[:, 3], task.plot_window, filling_window)]
     if len(gaps):
         settings = task.wannier_density_plot
         xlim, ylim = ax.get_xlim(), ax.get_ylim()

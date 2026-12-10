@@ -119,6 +119,16 @@ def minimum_display_width(ax, window, dpi=600, cutoff_pixels=1.):
     return cutoff_pixels * (window[1]-window[0]) / height_px
 
 
+def wannier_window(lower, upper, filling, energy_window, filling_window=None):
+    """Keep gaps intersecting the energy window and strictly inside an optional filling zoom."""
+    keep = upper > lower
+    if energy_window is not None:
+        keep &= (upper > energy_window[0]) & (lower < energy_window[1])
+    if filling_window is not None:
+        keep &= (filling > filling_window[0]) & (filling < filling_window[1])
+    return keep
+
+
 def draw_wannier_points(ax, flux, filling, widths, chern, limit, fill_alpha, area_per_energy,
                         *, minimum_width=0.):
     """Plot resolved nonzero integer gaps in the same opaque colors as the spectrum."""

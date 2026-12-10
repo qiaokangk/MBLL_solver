@@ -19,6 +19,8 @@ The tests include a signed end-to-end scan with zero-field routing, a reload fro
 
 A separate analytic test supplies a new two-component Hamiltonian on an oblique lattice through the public input format. The matrix multiplying Kx² + Ky² has eigenvalues 1 and 3 eV Å². The test compares ten sorted subbands at every sampled momentum to the folded free dispersions at zero field and the two Landau ladders at φ = ±2/3, including the two guiding-center states per level. [Analytic continuum test](../tests/test_custom_continuum.py)
 
+The Wannier-diagram audit reconstructs the positive internal gaps of seven continuum examples and checks the final scatter coordinates, TBG zoom, independent-spin common gaps and coupled-spin spectra. [Small-gap checks, commands and point counts](wannier-gaps.md)
+
 ## Representative magnetic energies
 
 At φ = 1/3, the comparison uses the production oscillator basis and the archived k mesh. For honeycomb a 24 × 24 mesh contains both the original sampled momentum and the refined band extrema. The maximum deviation from the archived continuum edges in the target band group is listed below. All nine Wannier reference spectra also reproduce their archived matched energies at the selected momentum within 2 × 10⁻¹¹ eV.
@@ -117,7 +119,7 @@ The weak-field energy fits were also tested using the independent archived MBLL 
 
 A second numerical check used Python 3.13.5, NumPy 2.5.5, SciPy 1.18.1 and Matplotlib 3.11.2. All nine quick spectra produced figures and all nine Wannier comparisons produced matched tables and zero-field path overlays. The maximum 1/3 continuum edge difference across cases was 1.46 × 10⁻¹⁴ eV. The 18, 24 and 36 honeycomb meshes all gave 0.09140118640355 Eₐ. In the square sixth-order test the largest difference in a density coefficient anywhere on the grid was 8.63 × 10⁻¹⁰, and the direct finite-field density RMS difference was 1.61 × 10⁻⁶.
 
-All 24 tests passed with both sets of dependency versions. With just the runtime dependencies available, `python solver.py` reproduced all nine quick spectra point for point against the previous release on the same machine. It also ran a copy of the input template from outside the checkout. The suite checks the local solver's energies from a separate working directory and verifies the band-edge filenames and table contents for a two-channel model, including reuse of an earlier output directory.
+All 27 tests passed with both sets of dependency versions. With just the runtime dependencies available, `python solver.py` reproduced all nine quick spectra point for point against the previous release on the same machine. It also ran a copy of the input template from outside the checkout. The suite checks the local solver's energies from a separate working directory and verifies the band-edge filenames and table contents for a two-channel model, including reuse of an earlier output directory.
 
 The quick profiles for all nine continuum models produced numerical spectra and single-case figures. All eight eligible continuum cases ran through the comparison command and produced nine Wannier benchmarks. The quick runs also cover the nine weak-field band groups, the five spin profiles, the five valley extensions, all nine Wannier constructions including both TBG models, and their orbital plots. Each case README gives the commands and output paths.
 
@@ -125,4 +127,4 @@ The production square Wannier construction ran on its 39 × 39 mesh with a 7 G_m
 
 The full-size reruns cover all nine continuum spectra, their nine Wannier comparisons, the four triangular hopping scans, both SnSe₂ maps and three-valley paths, both WSe₂ Chern grids, and the square Wannier construction. The square spectrum and the refined honeycomb fields ran locally. A Mac Studio computed the other eight spectra, distributing independent fluxes for TBG and SnSe₂ before the normal solver assembled each spectrum. The largest TBG matrix had dimension 10,290 at φ=49/50, with oscillator counts (52, 53, 52, 53). All Wannier comparisons ran locally using the packaged hoppings and centers.
 
-The remaining full-size calculations are the other Wannier constructions, the spin-resolved flux scans, and the complete high-order weak-field and direct finite-field reference sweeps. Their quick profiles and the individual full-size checks described above have been run.
+The other Wannier constructions and the complete high-order weak-field and direct finite-field reference sweeps have quick runs and the individual full-size checks described above. Coverage of the spin-resolved scans is recorded with their gap tables. [Zeeman spectra and common gaps](wannier-gaps.md#zeeman-spectra-and-common-gaps)

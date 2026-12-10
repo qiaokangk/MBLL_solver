@@ -85,6 +85,8 @@ def parameter_changes(previous_text, current_text):
               or key.startswith(('plot.', 'density.plot_x_window_A', 'density.plot_y_window_A'))
               or 'plot_energy_window_eV' in key):
             effect = 'figures only'
+        elif key in ('spectrum.wannier.gap_threshold_eV', 'spectrum.gap_chern.gap_threshold_eV'):
+            effect = 'legacy input, all positive gaps retained'
         elif key.startswith('solver.'):
             effect = 'execution settings only'
         elif (key.startswith('basis.boundary_filter.') and not key.endswith('.enabled') and
