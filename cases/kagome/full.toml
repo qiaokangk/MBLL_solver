@@ -1,5 +1,5 @@
 name = "Kagome scalar potential"
-flavors = 1
+n_components = 1
 model_file = "model.dat"
 
 [lattice]
@@ -8,8 +8,8 @@ a2_A = [0.0, 10.0]
 
 [basis]
 mode = "scaled"
-n_levels = 48
-flux_scale = 48.0
+n_ll_min = 48
+c_ll = 48.0
 
 [solver]
 threads = 0

@@ -1,5 +1,5 @@
 name = "TBG Bistritzer-MacDonald model, Song-Bernevig parameters, theta=1.05 deg"
-flavors = 4
+n_components = 4
 model_file = "model.dat"
 
 [lattice]
@@ -8,8 +8,8 @@ a2_A = [0.0, 134.21880627461354]
 
 [basis]
 mode = "scaled"
-n_levels = 50
-flux_scale = 50.0
+n_ll_min = 50
+c_ll = 50.0
 
 [basis.boundary_filter]
 enabled = true

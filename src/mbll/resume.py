@@ -9,6 +9,7 @@ import numpy as np
 from .config import load_config
 from .sampling import magnetic_mesh, mesh_shape, parse_path, sample_path
 from .storage import save_npz, save_json
+from .validation import LEGACY_INPUT_KEYS
 
 
 SCHEMA = 1
@@ -57,8 +58,12 @@ def calculation_signature(config, kind, p, q, points, sources, *, cutoff=None, n
 
 def _flatten(value, prefix=''):
     if isinstance(value, dict):
-        return {k: v for key, child in value.items()
-                for k, v in _flatten(child, f'{prefix}.{key}' if prefix else key).items()}
+        aliases = LEGACY_INPUT_KEYS.get(prefix or 'root', {})
+        flattened = {}
+        for name, child in value.items():
+            key = aliases.get(name, name)
+            flattened.update(_flatten(child, f'{prefix}.{key}' if prefix else key))
+        return flattened
     if isinstance(value, list):
         return {k: v for i, child in enumerate(value)
                 for k, v in _flatten(child, f'{prefix}[{i}]').items()}
@@ -77,8 +82,8 @@ def parameter_changes(previous_text, current_text):
         table = current.get(parent, {})
         if isinstance(table, dict) and table.get('enabled') is False and not key.endswith('.enabled'):
             effect = 'ignored while module is disabled'
-        elif key.startswith('external_flavor[') and key.endswith(('.color', '.label')):
-            effect = 'update external flavor metadata and figures'
+        elif key.startswith('channel[') and key.endswith(('.color', '.label')):
+            effect = 'update channel metadata and figures'
         elif (key in ('name', 'spectrum.gap_chern.max_abs_chern',
                     'spectrum.gap_chern.fill_alpha', 'spectrum.gap_chern.fill_unassigned',
                     'spectrum.gap_chern.cutoff_pixels')

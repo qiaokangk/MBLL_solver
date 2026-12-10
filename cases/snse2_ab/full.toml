@@ -1,5 +1,5 @@
 name = "AB SnSe2 3.89 degrees, S37(b), valley 0"
-flavors = 4
+n_components = 4
 model_file = "model.dat"
 
 [lattice]
@@ -8,8 +8,8 @@ a2_A = [0.0, 56.13953559658291]
 
 [basis]
 mode = "scaled"
-n_levels = 36
-flux_scale = 36.0
+n_ll_min = 36
+c_ll = 36.0
 
 [solver]
 threads = 1

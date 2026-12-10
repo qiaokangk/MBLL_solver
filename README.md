@@ -34,7 +34,7 @@ $$
 
 The kinetic block $\mathcal T$ acts on the oscillator and internal indices. Each potential harmonic factors into a cyclotron form factor $F$ and a magnetic translation $D$ acting on the guiding centers. Keeping $N_\alpha^{\mathrm{LL}}$ oscillators on component $\alpha$ gives a matrix of dimension $|p|\sum_\alpha N_\alpha^{\mathrm{LL}}$. Its eigenvectors and the explicit basis orbitals determine the real-space wave functions. Magnetic translations repeat the energies, so sampling the strip spanned by $\mathbf b_1/q$ and $\mathbf b_2/q$ covers the spectrum.
 
-Choose a flux-scaled cutoff or let the solver select one from a kinetic-energy window. Component-dependent cutoffs preserve the oscillator pairing of a Dirac cone. At zero flux the solver diagonalizes the same model in a plane-wave basis. [Energy-window input](templates/window.toml)
+At nonzero flux the scaled basis uses $N^{\mathrm{LL}}=\max\{N_{\min}^{\mathrm{LL}},\lceil c_{\mathrm{LL}}/|\phi|\rceil\}$, with `n_ll_min` and `c_ll` set in `[basis]`. For a Dirac cone, component-dependent offsets to this common count preserve oscillator pairing. In energy-window mode the solver chooses the count from the kinetic spectrum, subject to the same minimum. At zero flux it uses a plane-wave basis. [Energy-window input](templates/window.toml)
 
 ## Use a model
 
@@ -45,7 +45,7 @@ python solver.py check cases/mote2/full.toml
 python solver.py run cases/mote2/full.toml
 ```
 
-To supply your own Hamiltonian, copy the annotated input and model templates together and edit them. Use ångströms and eV. The two matrix indices start at one. [Input template](templates/input.toml) · [Model format](templates/model.dat) · [Example systems](cases/README.md)
+To supply your own Hamiltonian, copy the annotated input and model templates together and edit them. Set `n_components` to the dimension $M$ of the kinetic and Fourier matrices within one coupled block. Independent spin or valley blocks are channels. A model file gives its channel count on the first data line. Use ångströms and eV. The two matrix indices start at one. [Input template](templates/input.toml) · [Model format](templates/model.dat) · [Example systems](cases/README.md)
 
 ## Gaps and Chern numbers
 

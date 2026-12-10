@@ -1,8 +1,10 @@
 # MBLL continuum input. A commented value illustrates an optional or mutually exclusive setting.
+# Earlier inputs can keep flavors, external_flavors, [[external_flavor]], and the LL keys n_levels and flux_scale.
+# Use one spelling per setting. In [band.convergence], the old n_levels list is now called n_ll.
 name = "Square scalar potential"  # String. Default is the case directory name.
-flavors = 1  # Internal components per coupled block. Default 1.
+n_components = 1  # Dimension M of the kinetic and Fourier matrices in each channel. Default 1.
 model_file = "model.dat"  # External sparse model. Path relative to this input. Omit for an inline model.
-# external_flavors = 1  # Optional channel count. Inferred from a model file, otherwise defaults to 1.
+# n_channels = 1  # Independent channels. Inferred from model_file, required with inline [[channel]] tables, otherwise 1.
 
 [lattice]
 a1_A = [10.0, 0.0]  # Required first right-handed Cartesian primitive vector, Angstrom.
@@ -30,18 +32,18 @@ a2_A = [0.0, 10.0]  # Required second Cartesian primitive vector, Angstrom.
 # real_eV = -0.1               # scalar or matrix, need real_eV or imag_eV
 # imag_eV = 0.0                # omitted real/imag part is zero
 # add_conjugate = true         # default false; only for G != 0; explicitly supply partners otherwise
-# [[external_flavor]]          # repeat in block order; model_file supports label/color metadata
+# [[channel]]                  # repeat in block order; model_file supports label/color metadata
 # label = "Valley 1"           # default Flavor 1, Flavor 2, ...
 # color = "black"              # any Matplotlib color, default black
-# Inline independent blocks put kinetic and potential under each external_flavor.
-# Use [external_flavor.kinetic], [[external_flavor.kinetic.terms]],
-# [external_flavor.potential] and [[external_flavor.potential.fourier]] with the same keys above.
+# Inline independent blocks put kinetic and potential under each [[channel]].
+# Use [channel.kinetic], [[channel.kinetic.terms]],
+# [channel.potential] and [[channel.potential.fourier]] with the same keys above.
 
 
 [basis]
 mode = "scaled"  # scaled (default) or energy_window. Nonzero flux only.
-n_levels = 12  # Minimum oscillator count per component. Default 200 in scaled mode, 8 in energy_window.
-flux_scale = 7  # Scaled only. Default n_levels/3. N = max(n_levels, ceil(flux_scale*q/abs(p))).
+n_ll_min = 12  # Floor for the common oscillator count before component offsets. Default 200 in scaled mode, 8 in energy_window.
+c_ll = 7  # Scaled only. Default n_ll_min/3. N_LL = max(n_ll_min, ceil(c_ll/abs(phi))), phi = p/q.
 # E_min_eV = -0.2  # Kinetic window, eV. Omit for a lower-bounded kinetic operator.
 # E_max_eV = 0.2  # Kinetic window, eV. Omit for an upper-bounded kinetic operator. At least one bound required.
 # padding_eV = 0.0  # Energy-window mode only. Extra kinetic buffer on each finite side, default 0 eV.
@@ -97,7 +99,7 @@ plot_energy_window_eV = [-0.16763921328000003, 0.28193867688]  # Optional plot l
 
 [band.convergence]
 enabled = false  # Default false. Enable this task or subtask.
-# n_levels = [96,144]  # Required larger common counts. Requires nonzero p and integer n_bands.
+# n_ll = [96,144]  # Actual common oscillator counts N_LL above the primary cutoff. Requires nonzero p and integer n_bands.
 
 [spectrum]
 enabled = true  # Default false. Enable this task or subtask.

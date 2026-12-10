@@ -1,5 +1,5 @@
 name = "Square scalar potential"
-flavors = 1
+n_components = 1
 model_file = "model.dat"
 
 [lattice]
@@ -8,8 +8,8 @@ a2_A = [0.0, 10.0]
 
 [basis]
 mode = "scaled"
-n_levels = 12
-flux_scale = 7
+n_ll_min = 12
+c_ll = 7
 
 [solver]
 threads = 1

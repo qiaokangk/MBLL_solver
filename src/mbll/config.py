@@ -357,8 +357,8 @@ def _potential(table, flavors):
 
 
 def _basis(table):
-    keys(table, ('mode', 'n_levels', 'flux_scale', 'boundary_filter', 'E_min_eV', 'E_max_eV',
-                 'padding_eV', 'energy_tolerance_eV', 'tail_weight', 'max_probe_levels'), 'basis')
+    table = keys(table, ('mode', 'n_ll_min', 'c_ll', 'boundary_filter', 'E_min_eV', 'E_max_eV',
+                         'padding_eV', 'energy_tolerance_eV', 'tail_weight', 'max_probe_levels'), 'basis')
     mode = table.get('mode', 'scaled')
     if mode not in ('scaled', 'energy_window'):
         raise ValueError('basis.mode must be scaled or energy_window')
@@ -367,8 +367,8 @@ def _basis(table):
         raise ValueError('Kinetic energy-window options require basis.mode="energy_window"')
     energy = None
     if mode == 'energy_window':
-        if 'flux_scale' in table:
-            raise ValueError('flux_scale applies only to the scaled basis')
+        if 'c_ll' in table:
+            raise ValueError('basis.c_ll applies only to the scaled basis')
         low, high = [number(table[k], k) if k in table else None for k in ('E_min_eV','E_max_eV')]
         if (low is None and high is None) or (low is not None and high is not None and low >= high):
             raise ValueError('Provide one kinetic bound or two increasing energy bounds')
@@ -379,10 +379,10 @@ def _basis(table):
         energy = EnergyWindow(low, high, padding,
             number(table.get('energy_tolerance_eV', 1e-8), 'energy_tolerance_eV', positive=True), tail,
             integer(table.get('max_probe_levels', 1024), 'max_probe_levels', 1))
-    n_levels = integer(table.get('n_levels', 8 if energy else 200), 'basis.n_levels', 1)
-    scale = number(table.get('flux_scale', n_levels/3), 'basis.flux_scale')
+    n_levels = integer(table.get('n_ll_min', 8 if energy else 200), 'basis.n_ll_min', 1)
+    scale = number(table.get('c_ll', n_levels/3), 'basis.c_ll')
     if scale < 0:
-        raise ValueError('basis.flux_scale must be nonnegative')
+        raise ValueError('basis.c_ll must be nonnegative')
     active = _active(table, 'boundary_filter')
     boundary = None
     if active is not None:
@@ -437,11 +437,11 @@ def _band(table, *, zero_field=False):
     if convergence is not None:
         if p == 0:
             raise ValueError('band.convergence refines Fock states. At zero field, refine zero_field_cutoff')
-        keys(convergence, ('enabled', 'n_levels'), 'band.convergence')
-        values = convergence.get('n_levels')
+        convergence = keys(convergence, ('enabled', 'n_ll'), 'band.convergence')
+        values = convergence.get('n_ll')
         if not isinstance(values, list) or not values:
-            raise ValueError('band.convergence.n_levels requires a nonempty array')
-        counts = tuple(sorted(set(integer(v, 'convergence n_levels', 1) for v in values)))
+            raise ValueError('band.convergence.n_ll requires a nonempty array')
+        counts = tuple(sorted(set(integer(v, 'band.convergence.n_ll', 1) for v in values)))
         if selection.n_bands is None:
             raise ValueError('band.convergence requires an integer n_bands for index-wise energy comparison')
     cutoff_key = 'cutoff' if zero_field else 'zero_field_cutoff'
@@ -665,12 +665,13 @@ def load_config(path, *, input_text=None):
     path = Path(path).expanduser().resolve()
     text = path.read_bytes().decode('utf-8') if input_text is None else input_text
     d = tomllib.loads(text)
-    keys(d, ('name', 'flavors', 'model_file', 'external_flavors', 'external_flavor', 'lattice', 'kinetic', 'potential', 'basis', 'solver',
-             'plot', 'band', 'zero_field_band', 'spectrum', 'comparison', 'lattice_plot', 'density', 'dos'), 'root')
+    d = keys(d, ('name', 'n_components', 'model_file', 'n_channels', 'channel', 'lattice', 'kinetic',
+                 'potential', 'basis', 'solver', 'plot', 'band', 'zero_field_band', 'spectrum', 'comparison',
+                 'lattice_plot', 'density', 'dos'), 'root')
     name = d.get('name', path.parent.name)
     if not isinstance(name, str) or not name.strip():
         raise ValueError('name must be a nonempty string')
-    flavors = integer(d.get('flavors', 1), 'flavors', 1)
+    n_components = integer(d.get('n_components', 1), 'n_components', 1)
     lattice = d.get('lattice', {})
     keys(lattice, ('a1_A', 'a2_A'), 'lattice')
     geometry = Lattice(pair(lattice.get('a1_A'), 'a1_A'), pair(lattice.get('a2_A'), 'a2_A'))
@@ -693,39 +694,40 @@ def load_config(path, *, input_text=None):
             raise ValueError('model_file and inline kinetic/potential are mutually exclusive')
         model_text = (path.parent/filename).read_bytes().decode('utf-8')
         model_source = (filename, model_text)
-        entries = read_model_blocks(model_text, flavors, filename)
-        if 'external_flavors' in d and integer(d['external_flavors'], 'external_flavors', 1) != len(entries):
-            raise ValueError('external_flavors disagrees with model_file channel count')
-        if 'external_flavor' in d:
-            metadata = d['external_flavor']
+        entries = read_model_blocks(model_text, n_components, filename)
+        if 'n_channels' in d and integer(d['n_channels'], 'n_channels', 1) != len(entries):
+            raise ValueError('n_channels disagrees with model_file channel count')
+        if 'channel' in d:
+            metadata = d['channel']
             if not isinstance(metadata, list) or len(metadata) != len(entries):
-                raise ValueError('Expected one external_flavor metadata table per model_file channel')
+                raise ValueError('Expected one [[channel]] metadata table per model_file channel')
             for entry, meta in zip(entries, metadata):
-                keys(meta, ('label', 'color'), 'external_flavor')
+                keys(meta, ('label', 'color'), 'channel')
                 entry.update(meta)
-    elif 'external_flavors' in d or 'external_flavor' in d:
-        count = integer(d.get('external_flavors'), 'external_flavors', 1)
-        entries = d.get('external_flavor')
+    elif 'n_channels' in d or 'channel' in d:
+        count = integer(d.get('n_channels'), 'n_channels', 1)
+        entries = d.get('channel')
         if not isinstance(entries, list) or len(entries) != count:
-            raise ValueError('Supply one [[external_flavor]] table per external_flavors entry')
+            raise ValueError('Supply n_channels independent [[channel]] tables')
         if 'kinetic' in d or 'potential' in d:
-            raise ValueError('Specify kinetic and potential within each external_flavor table')
+            raise ValueError('Specify kinetic and potential within each [[channel]] table')
         for entry in entries:
-            keys(entry, ('label', 'color', 'kinetic', 'potential'), 'external_flavor')
+            keys(entry, ('label', 'color', 'kinetic', 'potential'), 'channel')
             if not all(isinstance(entry.get(key), dict) for key in ('kinetic', 'potential')):
-                raise ValueError('Each external_flavor requires both kinetic and potential tables')
+                raise ValueError('Each [[channel]] requires both kinetic and potential tables')
     blocks = []
     for i, entry in enumerate(entries):
         label = entry.get('label', f'Flavor {i+1}')
         color = entry.get('color', 'black')
         if not isinstance(label, str) or not label.strip():
-            raise ValueError('external_flavor.label must be a nonempty string')
+            raise ValueError('channel.label must be a nonempty string')
         if 'color' in entry:
             from .plot_style import matplotlib_runtime
             if not isinstance(color, str) or not matplotlib_runtime().colors.is_color_like(color):
-                raise ValueError('external_flavor.color must be a Matplotlib color string')
+                raise ValueError('channel.color must be a Matplotlib color string')
         model = ContinuumModel(name, geometry.a1, geometry.a2,
-            _kinetic(entry.get('kinetic', {}), flavors, geometry), _potential(entry.get('potential', {}), flavors))
+            _kinetic(entry.get('kinetic', {}), n_components, geometry),
+            _potential(entry.get('potential', {}), n_components))
         blocks.append(ExternalFlavor(label, color, model, replace(basis, boundary_plans={}, selected_levels={}, probe_results={})))
     band = _band(band_table) if band_table is not None else None
     zero_band = _band(zero_band_table, zero_field=True) if zero_band_table is not None else None
@@ -774,7 +776,7 @@ def load_config(path, *, input_text=None):
     if all(task is None for task in (band, zero_band, spectrum, lattice_task, density, dos)):
         raise ValueError('Enable at least one of [band], [zero_field_band], [spectrum], [lattice_plot], [density], [dos]')
     if band is not None and any(n <= b.basis.levels(band.p, band.q) for b in blocks for n in band.convergence_levels):
-        raise ValueError('band.convergence.n_levels must all exceed the primary Fock count')
+        raise ValueError('band.convergence.n_ll must all exceed the primary oscillator count')
     comparison = None
     c = _active(d, 'comparison')
     if c is not None:

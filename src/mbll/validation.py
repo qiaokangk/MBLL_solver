@@ -63,12 +63,31 @@ def window(value, name):
     return float(lo), float(hi)
 
 
+# Input names are scoped: n_levels was a minimum in [basis] and a list
+# of actual oscillator counts in [band.convergence].
+LEGACY_INPUT_KEYS = {
+    'root': {'flavors': 'n_components', 'external_flavors': 'n_channels', 'external_flavor': 'channel'},
+    'basis': {'n_levels': 'n_ll_min', 'flux_scale': 'c_ll'},
+    'band.convergence': {'n_levels': 'n_ll'},
+    'weak': {'reference_n_levels': 'reference_n_ll_min', 'reference_flux_scale': 'reference_c_ll'},
+}
+
+
 def keys(table, allowed, location):
+    """Validate a TOML table and return its options under their current names."""
     if not isinstance(table, dict):
         raise ValueError(f'[{location}] must be a TOML table')
+    if location in LEGACY_INPUT_KEYS:
+        table = table.copy()
+        for previous, current in LEGACY_INPUT_KEYS[location].items():
+            if previous in table:
+                if current in table:
+                    raise ValueError(f'[{location}] specifies both {previous} and {current}. Use only {current}.')
+                table[current] = table.pop(previous)
     extra = set(table) - set(allowed)
     if extra:
         raise ValueError(f'Unknown keys in [{location}]: {sorted(extra)}')
+    return table
 
 
 def boolean(value, name):

@@ -202,7 +202,7 @@ def run_weak(path, out):
 
     with path.open('rb') as f:
         cfg = tomllib.load(f)
-    keys(
+    cfg = keys(
         cfg,
         (
             'case_input',
@@ -219,8 +219,8 @@ def run_weak(path, out):
             'energy_fluxes',
             'reference_k_mesh',
             'reference_k_mesh_min',
-            'reference_flux_scale',
-            'reference_n_levels',
+            'reference_c_ll',
+            'reference_n_ll_min',
             'response',
             'plot',
             'dpi',
@@ -259,14 +259,14 @@ def run_weak(path, out):
     m = int_pair(cfg.get('reference_k_mesh_min', [1, 1]), 'reference_k_mesh_min', 1)
 
     basis = replace(config.basis, boundary_plans={}, selected_levels={}, probe_results={})
-    if 'reference_flux_scale' in cfg or 'reference_n_levels' in cfg:
-        scale = number(cfg.get('reference_flux_scale', basis.flux_scale), 'reference_flux_scale')
+    if 'reference_c_ll' in cfg or 'reference_n_ll_min' in cfg:
+        scale = number(cfg.get('reference_c_ll', basis.flux_scale), 'reference_c_ll')
         if scale < 0 or basis.energy_window:
-            raise ValueError('Use nonnegative reference_flux_scale with a scaled continuum basis')
+            raise ValueError('LL reference overrides require a scaled continuum basis and nonnegative reference_c_ll')
         basis = replace(
             basis,
             n_levels=integer(
-                cfg.get('reference_n_levels', basis.n_levels), 'reference_n_levels', 1
+                cfg.get('reference_n_ll_min', basis.n_levels), 'reference_n_ll_min', 1
             ),
             flux_scale=scale,
         )

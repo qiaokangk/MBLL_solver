@@ -26,10 +26,10 @@ energy_fluxes = [[1, 6], [1, 8], [1, 12]]
 reference_k_mesh = [4, 4]
 # Minimum actual MBLL mesh, default [1,1].
 reference_k_mesh_min = [2, 2]
-# Minimum oscillator count for scaled-basis reference. Default inherited from case_input.
-reference_n_levels = 12
-# Inverse-flux LL coefficient. Default inherited; omit for energy-window mode.
-reference_flux_scale = 5
+# Override n_ll_min for the scaled MBLL reference. Default inherited from case_input.
+reference_n_ll_min = 12
+# Override c_ll for the scaled MBLL reference. Default inherited from case_input.
+reference_c_ll = 5
 # Save figures, default true.
 plot = true
 # Plot resolution, default 160 dpi.
