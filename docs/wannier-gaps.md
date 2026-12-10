@@ -19,7 +19,7 @@ For each flux the audit independently forms every positive interval between adja
 
 The complete, unmodified release outputs already contain the positive gaps in the reporting window. Their original scatter counts agree with the last column. The TBG and TMD Chern tables include some extra link endpoints outside that window. Those endpoints belong to the spectrum shading. The Wannier scatter only takes rows whose open energy interval intersects the display window.
 
-The scalar plots use the full sampled energy extent and fillings 0–2 (honeycomb) and 0–3 (kagome). TBG uses −100 to 100 meV and a neutrality reference. The central view uses ±4.43628441 meV, 1.2 times the zero-field flat-pair extrema, with strict filling −1 < ν < 1. MoTe₂ and WSe₂ use −20 to 35 meV and −50 to 20 meV respectively and display hole filling from the top. Both SnSe₂ plots use −10 to 150 meV and the bottom reference of the spin-mixed Hamiltonian. In honeycomb the actual 18 × 18 mesh at φ = 1/3 gives the third gap 6.964737719 meV, or 0.0914011864 Eₐ. Its occupied Chern number is +3. The restored scatter contains the point (1/3, 1).
+The scalar plots use the full sampled energy extent and fillings 0–2 (honeycomb) and 0–3 (kagome). TBG uses −100 to 100 meV and a neutrality reference. The central view uses ±4.43628441 meV, 1.2 times the zero-field flat-pair extrema, with strict filling −1 < ν < 1. Of the 11,157 gaps intersecting the TBG zoom energy window, 10,659 lie strictly inside the filling window, 10,413 have finite nonzero C, and 7,740 reach the 3.909 µeV pixel threshold. MoTe₂ and WSe₂ use −20 to 35 meV and −50 to 20 meV respectively and display hole filling from the top. Both SnSe₂ plots use −10 to 150 meV and the bottom reference of the spin-mixed Hamiltonian. In honeycomb the actual 18 × 18 mesh at φ = 1/3 gives the third gap 6.964737719 meV, or 0.0914011864 Eₐ. Its occupied Chern number is +3. The restored scatter contains the point (1/3, 1).
 
 ## Calculation, reuse and archived redraw
 
@@ -51,6 +51,10 @@ The previous spin figure included finite nonzero-C link endpoints outside the en
 | TBG | 95 | 18,884 | 10,176 | 6,088 |
 | MoTe₂ | 95 | 14,162 | 10,264 | — |
 | WSe₂ | 95 | 11,998 | 10,080 | — |
+| AA-SnSe₂ | 48 | 1,622 | 224 | — |
+| AB-SnSe₂ | 48 | 1,945 | 941 | — |
+
+The three independent-spin production scans used complete orbital parent spectra. Both SnSe₂ production scans diagonalized the coupled Hamiltonian at all 48 configured fields from 0 to 1/5. AA was distributed by flux and assembled in flux order before labeling. The AA and AB band edges yield 1,649 and 1,990 positive internal gaps, respectively. Their zero-field edges agree with the corresponding orbital spectra.
 
 The five quick spin inputs also ran directly. In the order TBG, MoTe₂, WSe₂, AA-SnSe₂ and AB-SnSe₂ their original / current counts were 282 / 278, 174 / 172, 202 / 200, 32 / 21 and 32 / 26. Every original quick Chern row and link agrees with the new computation.
 

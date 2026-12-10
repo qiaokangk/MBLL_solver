@@ -20,3 +20,5 @@ python tools/spin_spectra.py cases/tbg/spin_quick.toml
 ```
 
 Replace `quick` with `paper` in a profile name for the production calculation. The continuum outputs point energies and band extrema in `out/quick/data/spectrum.npz` and individual figures under `out/quick/figure/`. Peierls results are under `out/quick/comparison/`. Wannier construction writes a separate `out/projection_quick/` containing regenerated input files. Each weak profile has its own output folder with density coefficients, finite-field references and susceptibility figures. Spin spectra and common gaps are stored in `out/spin_quick/spin.npz`.
+
+The central-pair Wannier zoom uses ±4.43628441 meV and the open filling interval (−1, 1) for one spin and one valley. The spin profile includes both valleys per spin and writes `spin_gaps_zoom.png` over (−4, 4). [Redraw commands and point counts](../../docs/wannier-gaps.md)

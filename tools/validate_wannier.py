@@ -83,15 +83,19 @@ def thin_tables(data, floor):
     return damaged
 
 
-def visible_mask(rows, labels, window, bounds, pixel_width, limit, *, open_bounds):
-    keep = in_energy(rows[:, 4], rows[:, 5], window)
+def visible_mask(rows, labels, window, bounds, pixel_width, limit, *, open_bounds, stages=None):
+    energy = in_energy(rows[:, 4], rows[:, 5], window)
     if open_bounds:
-        keep &= (rows[:, 3] > bounds[0]) & (rows[:, 3] < bounds[1])
+        filling = energy & (rows[:, 3] > bounds[0]) & (rows[:, 3] < bounds[1])
     else:
-        keep &= (rows[:, 3] >= bounds[0]) & (rows[:, 3] <= bounds[1])
-    keep &= np.isfinite(labels) & (labels != 0) & (rows[:, 6] > 0) & (rows[:, 6] >= pixel_width)
+        filling = energy & (rows[:, 3] >= bounds[0]) & (rows[:, 3] <= bounds[1])
+    chern = filling & np.isfinite(labels) & (labels != 0)
+    keep = chern & (rows[:, 6] > 0) & (rows[:, 6] >= pixel_width)
     if limit == 0:
         keep[:] = False
+    if stages is not None:
+        stages.update(energy_overlap=int(energy.sum()), filling_window=int(filling.sum()),
+                      finite_nonzero_chern=int(chern.sum()), pixel_and_color=int(keep.sum()))
     return keep
 
 
@@ -160,8 +164,10 @@ def audit(config, archive, floor=None, zoom=None, filling=None, rows_path=None):
                 ax = fig.axes[0]
                 height = ax.get_position().height * fig.get_figheight() * config.plot.dpi
                 pixel_width = task.gap_chern.cutoff_pixels * (window[1]-window[0]) / height
+                stages = {}
+                shown = visible_mask(expected, labels, window, bounds, pixel_width, limit,
+                                     open_bounds=filling is not None, stages=stages)
                 if rows_path is not None:
-                    shown = visible_mask(expected, labels, window, bounds, pixel_width, limit, open_bounds=filling is not None)
                     write_rows(rows_path, raw, task.selection.energy_window, labels, shown)
                 actual = np.vstack([c.get_offsets() for c in ax.collections]) if ax.collections else np.empty((0, 2))
                 sizes = np.concatenate([c.get_sizes() for c in ax.collections]) if ax.collections else np.empty(0)
@@ -175,7 +181,7 @@ def audit(config, archive, floor=None, zoom=None, filling=None, rows_path=None):
                 before = scatter_rows(source['wannier_gaps'], source['wannier_gap_chern'], window, bounds,
                                       pixel_width, limit, open_bounds=filling is not None)
                 report.update(energy_eV=list(window), filling=list(bounds), pixel_eV=float(pixel_width),
-                              source_visible=len(before), drawn=len(actual))
+                              source_visible=len(before), drawn=len(actual), stages=stages)
             fig.clear()
             return []
 
@@ -257,10 +263,14 @@ def audit_spin(profile, archive, floor, rows_path=None):
         fig = spin_fan(rebuilt, cfg, case, energy, filling)
         ax = fig.axes[0]
         threshold = case.get('cutoff_pixels', 1.)*(energy[1]-energy[0])/(ax.get_position().height*fig.get_figheight()*cfg.plot.dpi)
-        bounds = ax.get_ylim() if filling is None else filling
+        # An autoscaled spin axis has no input filling restriction. Its limits are
+        # a result of drawing and cannot decide which points the oracle expects.
+        bounds = (-np.inf, np.inf) if filling is None else filling
+        stages = {}
+        shown = visible_mask(expected, labels, energy, bounds, threshold, None, open_bounds=filling is not None,
+                             stages=stages)
         if rows_path is not None:
             path = rows_path if name == 'main' else rows_path.with_stem(rows_path.stem + '-zoom')
-            shown = visible_mask(expected, labels, energy, bounds, threshold, None, open_bounds=filling is not None)
             write_rows(path, all_gaps, window, labels, shown)
         selected = scatter_rows(expected, labels, energy, bounds, threshold, None, open_bounds=filling is not None)
         coords = np.column_stack((selected[:, 0]/selected[:, 1], selected[:, 3]))
@@ -269,8 +279,9 @@ def audit_spin(profile, archive, floor, rows_path=None):
         np.testing.assert_array_equal(sort(actual), sort(coords))
         before = scatter_rows(damaged['wannier_gaps'], damaged['wannier_gap_chern'], energy, bounds, threshold, None,
                               open_bounds=filling is not None)
-        report[name] = dict(energy_eV=energy, filling=list(bounds), pixel_eV=float(threshold),
-                            source_visible=len(before), drawn=len(actual))
+        report[name] = dict(energy_eV=energy, filling_window=filling, axis_filling=list(ax.get_ylim()),
+                            pixel_eV=float(threshold),
+                            source_visible=len(before), drawn=len(actual), stages=stages)
         fig.clear()
     return report
 
