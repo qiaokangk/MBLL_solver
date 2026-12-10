@@ -1,4 +1,4 @@
-"""Draw the individual home-cell Wannier orbitals used to construct a paper TB input."""
+"""Draw the individual home-cell Wannier orbitals from a Wannier construction."""
 
 import argparse
 from pathlib import Path

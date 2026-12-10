@@ -1,0 +1,11 @@
+case_input = "full.toml"
+reference = "top"
+bands_per_cell = 2
+chern = 0
+electron_sign = -1
+even_energy = false
+order = 6
+cutoff = 8.0
+k_mesh = [24, 24]
+grid_size = [32, 32]
+plot = false

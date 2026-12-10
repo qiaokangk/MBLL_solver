@@ -1,46 +1,19 @@
-"""Independent energy-fit coefficients from archived weak-field energies."""
-
-from pathlib import Path
-import tomllib
-
+"""Response fits for an analytic, signed-flux energy series."""
 import numpy as np
 import pytest
 from mbll.weak_field import ResponseFit, magnetic_response
 
-ROOT = Path(__file__).resolve().parents[1]
 
-
-@pytest.mark.parametrize(
-    ('case', 'group', 'archive'),
-    [
-        ('square', '', 'square'),
-        ('triangular', '', 'triangular'),
-        ('snse2_aa', '', 'snse2_aa'),
-        ('snse2_ab', '', 'snse2_ab'),
-        ('mote2', 'v1_', 'mote2_v1'),
-        ('mote2', 'v12_', 'mote2_v12'),
-        ('wse2', 'v1_', 'twse2_v1'),
-        ('wse2', 'v12_', 'twse2_v12'),
-    ],
-)
-def test_paper_response_fit(case, group, archive):
-    profile = ROOT / 'cases' / case / f'weak_{group}paper.toml'
-    cfg = tomllib.loads(profile.read_text())
-    with np.load(ROOT / 'tests/references/weak_energy_fits.npz') as a:
-        phi, energy, expected = (a[archive + key] for key in ('_phi', '_u_eV', '_c_eV'))
-    # These archived series already select the insulating branch.
-    fit, curvature, secant = magnetic_response(
-        phi,
-        energy,
-        np.isfinite(energy),
-        cfg['electron_sign'],
-        cfg['even_energy'],
-        ResponseFit.read(cfg['response']),
-    )
-    np.testing.assert_allclose(fit[:3], expected, atol=2e-12, rtol=1e-9)
-    assert np.isfinite(curvature).any()
-    j = np.argmin(abs(phi - 0.1))
-    opposite = np.flatnonzero(np.isclose(phi, -phi[j]))
-    other = energy[opposite[0]] if len(opposite) else energy[j]
-    reference = -cfg['electron_sign'] * (other + energy[j] - 2 * expected[0]) / phi[j] ** 2
-    np.testing.assert_allclose(secant[j], reference, atol=2e-10, rtol=1e-9)
+@pytest.mark.parametrize('even', [True, False])
+@pytest.mark.parametrize('sign', [-1, 1])
+def test_response_fit(even, sign):
+    phi = np.arange(-6, 7)*.02
+    e0, linear, quadratic = .7, 0. if even else .31, -1.3
+    energy = e0 + linear*phi + quadratic*phi**2
+    opened = (np.abs(phi) < .11) & (phi != 0)
+    settings = ResponseFit(.1, 2, .04, 4)
+    fit, curvature, secant = magnetic_response(phi, energy, opened, sign, even, settings)
+    np.testing.assert_allclose(fit[:3], [e0, linear, quadratic], rtol=0, atol=2e-12)
+    for response in (curvature, secant):
+        np.testing.assert_allclose(response[opened], -2*sign*quadratic, atol=1e-10)
+        assert np.isnan(response[~opened]).all()

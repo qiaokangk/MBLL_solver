@@ -1,0 +1,70 @@
+name = "TBG Bistritzer-MacDonald model, Song-Bernevig parameters, theta=1.05 deg"
+flavors = 4
+model_file = "model.dat"
+
+[lattice]
+a1_A = [116.23689589943753, 67.10940313730677]
+a2_A = [0.0, 134.21880627461354]
+
+[basis]
+mode = "scaled"
+n_levels = 50
+flux_scale = 50.0
+
+[basis.boundary_filter]
+enabled = true
+method = "analytic"
+
+[solver]
+threads = 0
+max_dimension = 10400
+
+[plot]
+enabled = true
+dpi = 1000
+
+[zero_field_band]
+enabled = true
+cutoff = 6.0
+k_path = """K 0.6666666666666666 0.3333333333333333
+Gamma 0.0 0.0
+M 0.5 0.0
+K' 0.3333333333333333 -0.3333333333333333
+"""
+n_k = 100
+n_bands = "all"
+plot_energy_window_eV = [-0.1, 0.1]
+
+[spectrum]
+enabled = true
+flux_mode = "legacy"
+flux_min = 0.0
+flux_max = 1.0
+q_max = 50
+include_zero = true
+max_flux_step = 0.005
+k_mesh = [24, 24]
+k_mesh_min = [1, 1]
+zero_field_cutoff = 6.0
+energy_window_eV = [-0.2, 0.2]
+plot_energy_window_eV = [-0.1, 0.1]
+
+[spectrum.ranges]
+enabled = true
+
+[spectrum.wannier]
+enabled = true
+density_reference = "neutrality"
+electron_filling_axis = [-2, 2]
+
+[spectrum.gap_chern]
+enabled = true
+max_abs_chern = 5
+fill_alpha = 0.4
+fill_unassigned = false
+
+[comparison]
+enabled = true
+models = ["ten_sym/model.toml", "clover/model.toml"]
+reference = "neutrality"
+bands_per_cell = 2

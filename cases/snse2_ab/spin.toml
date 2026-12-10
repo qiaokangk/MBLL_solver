@@ -1,0 +1,8 @@
+case_input = "full.toml"
+demo = false
+coupled_spin = true
+g_s = 2.0
+orbital_z_up = 0
+valleys_per_spin = 1
+window_eV = [-0.01, 0.15]
+cutoff_pixels = 1.0

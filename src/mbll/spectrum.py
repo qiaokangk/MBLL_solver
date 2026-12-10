@@ -267,6 +267,7 @@ def run_spectrum(config, emit=print, *, resume=None):
         resume.prepare('spectrum', [s for job in jobs for s in job[-1]], emit)
     view_settings = asdict(task)
     view_settings.pop('dos')  # Independent postprocessing of this export.
+    view_settings.pop('chern_loop')  # The full-zone wavefunction calculation has its own grids.
     view = None if resume is None else resume.view_signature('spectrum', dict(
         grids=[job[-1] for job in jobs], task=view_settings))
     previous = None if resume is None else resume.previous_view('spectrum', view)
@@ -279,6 +280,7 @@ def run_spectrum(config, emit=print, *, resume=None):
             previous = None
     if previous is not None:
         info = previous[1]
+        info.pop('gap_export_sha256', None)
         info['resume'] = dict(reused_grids=grid_count, calculated_grids=0)
         for p, q in task.fluxes:
             for i in range(len(config.external_flavors)):
@@ -455,13 +457,14 @@ def run_spectrum(config, emit=print, *, resume=None):
     if config.plot.enabled:
         from .plotting import _render_spectrum
         paths.extend(_render_spectrum(config, task, packed))
-    if reference_names:
+    cache_info = dict(info)
+    if reference_names and resume is not None:
         gap_outputs = {'spectrum.npz', 'spectrum_gap_chern.dat'}
         gap_figures = {'spectrum_gap_chern', 'wannier', 'wannier_density'}
-        info['gap_export_sha256'] = {
+        cache_info['gap_export_sha256'] = {
             str(path.relative_to(directory)): _file_digest(path) for path in paths
             if path.name in gap_outputs or (path.parent.name == 'figure' and path.stem in gap_figures)}
     paths.append(save_json(directory/'data'/'spectrum.json', info))
     if resume is not None:
-        resume.finish_view('spectrum', view, paths, info)
+        resume.finish_view('spectrum', view, paths, cache_info)
     return paths, info

@@ -1,0 +1,9 @@
+# The +K valence orbital moment 4.81 is from Woźniak et al. (2020), Table I. https://doi.org/10.1103/PhysRevB.101.235408
+case_input = "full.toml"
+demo = false
+coupled_spin = false
+g_s = 2.0
+orbital_z_up = 4.81
+valleys_per_spin = 1
+window_eV = [-0.05, 0.03]
+cutoff_pixels = 0.5

@@ -1,8 +1,0 @@
-cff-version: 1.2.0
-type: software
-title: MBLL solver
-authors:
-  - name: MBLL_solver contributors
-version: "0.1.0"
-repository-code: "https://github.com/qiaokangk/MBLL_solver"
-message: "If you use MBLL solver in your research, please cite the software and identify the version or Git commit used."

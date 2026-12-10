@@ -247,7 +247,7 @@ def run_spectrum_dos(config, emit=print, *, resume=None):
     common = dict(energy_eV=grid, flux_pairs=pairs, flux=phi, field_T=phi*FLUX_QUANTUM_T_A2/config.model.lattice.area,
                   kernel='gaussian', eta_eV=settings.eta_eV, sigma_eV=settings.eta_eV/np.sqrt(2*np.log(2)),
                   primitive_cell_area_A2=config.model.lattice.area, dos_unit='states / (eV primitive cell)')
-    paths = [save_npz(directory/'spectrum_dos.npz', **common, **exact, spectrum_sha256=spectrum_id)]
+    paths = [save_npz(directory/'spectrum_dos.npz', **common, **exact)]
     info = dict(flux_count=len(phi), energy_points=len(grid), eta_eV=settings.eta_eV,
         eigenvalue_weight='1/(q*N_k) per primitive cell', energy_window_eV=grid[[0,-1]].tolist())
     emit(f'Gaussian Bloch-LL DOS from the spectrum meshes at {len(phi)} fluxes')

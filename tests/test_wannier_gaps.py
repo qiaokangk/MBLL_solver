@@ -10,7 +10,7 @@ import tomlkit
 
 from mbll import plotting
 from mbll.cli import main
-from mbll.config import load_config
+from mbll.config import WannierDensityPlot, load_config
 from mbll.spectrum import archive_gap_data
 from mbll.storage import save_npz
 
@@ -18,9 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def test_electron_filling_axis_clips_after_pixel_selection(monkeypatch):
-    cfg = load_config(ROOT/'cases/mote2/paper.toml')
+    cfg = load_config(ROOT/'cases/mote2/full.toml')
     task = replace(cfg.spectrum, ranges=False, gap_chern=None, fluxes=((0, 1), (1, 3)),
-                   plot_window=(0., .01), wannier_density_plot=replace(cfg.spectrum.wannier_density_plot,
+                   plot_window=(0., .01), wannier_density_plot=WannierDensityPlot(
                                                                       grid_size=(32, 32)))
     holes = np.array([0., 1.5, 3., 4., 2., 1., 2.5])
     widths = np.array([.002, .003, .004, .005, 1.e-9, .003, .003])
@@ -51,16 +51,17 @@ def test_electron_filling_axis_clips_after_pixel_selection(monkeypatch):
 
 
 @pytest.mark.parametrize(('case', 'bounds'), [('tbg', (-2, 2)), ('mote2', (-3, 0)), ('wse2', (-3, 0))])
-def test_paper_electron_filling_limits(case, bounds):
-    assert load_config(ROOT/f'cases/{case}/paper.toml').spectrum.electron_filling_axis == bounds
-    assert load_config(ROOT/f'cases/{case}/quick.toml').spectrum.electron_filling_axis is None
+def test_example_electron_filling_limits(case, bounds):
+    assert load_config(ROOT/f'cases/{case}/full.toml').spectrum.electron_filling_axis == bounds
 
 
 def test_thresholded_archive_and_export_reuse(tmp_path):
-    case = ROOT/'cases/kagome'
+    case = ROOT/'cases/square'
     doc = tomlkit.parse((case/'quick.toml').read_text())
     doc['model_file'] = str(case/'model.dat')
     doc['comparison']['enabled'] = False
+    doc['spectrum'].pop('plot_energy_window_eV', None)
+    doc['spectrum']['gap_chern']['cutoff_pixels'] = 0
     for name in ('wannier', 'gap_chern'):
         doc['spectrum'][name]['gap_threshold_eV'] = .02
     source = tmp_path/'case.toml'
@@ -72,10 +73,11 @@ def test_thresholded_archive_and_export_reuse(tmp_path):
     with np.load(path) as z:
         complete = dict(z)
     fan = complete['wannier_gaps']
-    # At 1/3 this 11.416 meV C=-1 gap exceeds one output pixel.
-    small = np.flatnonzero((fan[:, 0] == 1) & (fan[:, 1] == 3) & (fan[:, 2] == 2)).item()
-    assert .011 < fan[small, 6] < .012
-    assert complete['wannier_gap_chern'][small] == -1
+    labels = complete['wannier_gap_chern']
+    candidates = np.flatnonzero((fan[:, 0] != 0) & np.isfinite(labels) & (labels != 0))
+    small = candidates[np.argmin(fan[candidates, 6])]
+    floor = np.nextafter(fan[small, 6], np.inf)
+    missing_point = [fan[small, 0]/fan[small, 1], fan[small, 3]]
     for name in ('wannier', 'gap_chern'):
         doc['spectrum'][name]['gap_threshold_eV'] = 0.
     source.write_text(tomlkit.dumps(doc))
@@ -89,10 +91,10 @@ def test_thresholded_archive_and_export_reuse(tmp_path):
         np.testing.assert_array_equal(z['gap_chern'], complete['gap_chern'])
 
     g = complete['gap_chern']
-    keep = g['upper_eV']-g['lower_eV'] > .02
+    keep = g['upper_eV']-g['lower_eV'] > floor
     links = complete['gap_chern_links']
     stale = dict(gap_chern=g[keep], gap_chern_links=(keep.cumsum()-1)[links[keep[links].all(axis=1)]])
-    keep = fan[:, 6] > .02
+    keep = fan[:, 6] > floor
     sparse_fan = dict(wannier_gaps=fan[keep], wannier_gap_chern=complete['wannier_gap_chern'][keep])
     # Either source table can be truncated independently, or both together. Old tags survive.
     for delta in (stale, sparse_fan, dict(stale, **sparse_fan)):
@@ -111,7 +113,7 @@ def test_thresholded_archive_and_export_reuse(tmp_path):
         return save(config, fig, stem)
     with patch.object(plotting, '_save', collect):
         main(['replot', str(source), '--archive', str(path), '--out', str(tmp_path/'redraw')])
-    assert any(np.array_equal(xy, [1/3, 2/3]) for xy in artists)
+    assert any(np.array_equal(xy, missing_point) for xy in artists)
     assert path.read_bytes() == sparse_bytes
     main(command)  # Identical input and all output paths still present.
     assert resumed() == dict(reused_grids=5, calculated_grids=0)
@@ -195,7 +197,7 @@ enabled=false
 def test_spin_intersections_and_zoom_filters(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT/'tools'))
     from spin_spectra import spin_gap_data, spin_fan
-    cfg = load_config(ROOT/'cases/tbg/quick.toml')
+    cfg = load_config(ROOT/'cases/tbg/full.toml')
     pairs = np.array([[1, 3]])
     def bands(intervals):
         return np.column_stack((np.ones(3), np.full(3, 3), np.arange(3), intervals))

@@ -1,4 +1,4 @@
-"""Build the paper's ten-band and two-band clover Wannier Hamiltonians."""
+"""Build the TBG ten-band and two-band clover Wannier Hamiltonians."""
 
 import argparse
 from pathlib import Path

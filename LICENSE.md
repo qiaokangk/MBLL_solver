@@ -1,14 +1,10 @@
 # MBLL_solver licensing
 
-## Project-owned code
+The MBLL_solver contributors license their original solvers, input readers, plotting routines and associated documentation under the MIT License below. This grant applies to recipients of the private repository.
 
-The MBLL_solver contributors license the code they own under the MIT License reproduced below. This includes the original continuum and weak-field solvers, their input readers, command-line interface, plotting and validation routines, and the associated software documentation. The grant applies to recipients of the current private repository as well as to recipients of a public release.
+The authors of `hshiai/hofstadter_tb` have authorized distribution of their embedded `model.py`, `wannier90_io.py` and `magnetic.py` in `src/mbll/tb/` as part of MBLL_solver. Their implementation has separate reuse terms. [Upstream tight-binding solver](https://github.com/hshiai/hofstadter_tb)
 
-## Collaborator code and research data
-
-- The collaborators who developed `hshiai/hofstadter_tb` have given MBLL_solver permission to distribute its embedded implementation in `src/mbll/tb/model.py`, `src/mbll/tb/wannier90_io.py` and `src/mbll/tb/magnetic.py` as part of this project. These files are outside the project MIT grant. For reuse under other terms, contact their rights holders. [Upstream source](https://github.com/hshiai/hofstadter_tb) · [Source snapshot](docs/tb_snapshot.json)
-- The separately sourced Wannier projection and construction code, Peierls checks and anisotropic triangular TB example have their own provenance. The nine Wannier data sets and the TB energy extracts in fixtures and validation scripts are also outside the project MIT grant. Public redistribution terms for these materials await confirmation from their respective rights holders. [File-by-file permissions](docs/permissions-checklist.md) · [Code and data provenance](docs/provenance.md)
-- External software dependencies retain their own licenses.
+The supplied Wannier hopping and position data, separately sourced projection and construction code, Peierls checks and anisotropic triangular TB example are subject to their respective rights holders’ terms. Public redistribution of these materials is pending confirmation. Model parameter sources are cited in the inputs.
 
 ## MIT License
 

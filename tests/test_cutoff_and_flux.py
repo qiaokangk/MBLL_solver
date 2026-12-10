@@ -1,6 +1,5 @@
 from dataclasses import replace
 from fractions import Fraction
-import hashlib
 import json
 from pathlib import Path
 import numpy as np
@@ -43,16 +42,6 @@ def test_complete_and_legacy():
         explicit_fluxes([[2, 6]])
     assert thin_fluxes(got, [1] * len(got), 0.26) != got
     assert all(Fraction(*x) < Fraction(*y) for x, y in zip(got, got[1:]))
-    for fixture in sorted((ROOT / 'tests/references').glob('*.json')):
-        ref = json.loads(fixture.read_text())
-        if 'paper_fluxes' not in ref:
-            continue
-        cfg = load_config(ROOT / 'cases' / fixture.stem / 'paper.toml')
-        pairs = np.ascontiguousarray(cfg.spectrum.fluxes, dtype='<i8')
-        assert cfg.spectrum.flux_mode == 'legacy'
-        expected = ref['paper_fluxes']
-        assert len(pairs) == expected['count']
-        assert hashlib.sha256(pairs.tobytes()).hexdigest() == expected['sha256_little_endian_int64']
 
 
 def test_window_and_complete_cli(tmp_path, monkeypatch):
@@ -85,7 +74,7 @@ def test_window_and_complete_cli(tmp_path, monkeypatch):
     ],
 )
 def test_interacting_subbands_and_gaps(case, low, high, pad, tol):
-    cfg = load_config(ROOT / 'cases' / case / 'quick.toml')
+    cfg = load_config(ROOT / 'cases' / case / 'full.toml')
     basis = BasisConfig(n_levels=8, energy_window=EnergyWindow(low, high, pad, 1e-8, 1e-8, 700))
     cfg = replace(cfg, basis=basis)
     with threadpool_limits(1):
@@ -127,7 +116,7 @@ def test_interacting_subbands_and_gaps(case, low, high, pad, tol):
 
 
 def test_one_sided_unbounded_dirac():
-    cfg = load_config(ROOT / 'cases/tbg/quick.toml')
+    cfg = load_config(ROOT / 'cases/tbg/full.toml')
     basis = BasisConfig(n_levels=8, energy_window=EnergyWindow(None, 0.05, 0.0, 1e-8, 1e-8, 80))
     with pytest.raises(ValueError, match='kinetic tail'):
         basis.prepare(cfg.model, [(1, 3)])

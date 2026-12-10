@@ -277,6 +277,11 @@ def run_weak(path, out):
             config.model, edge, n, cutoff, mesh, order, shape, config.solver.max_dimension
         )
         save_npz(out / 'coefficients.npz', **coeff, chern=c, electron_sign=sign)
+        save_table(out / 'coefficients.dat',
+                   np.column_stack((np.arange(order + 1), coeff['tr_phi'], coeff['u_phi_eV'])),
+                   'n charge_per_cell_per_phi_to_n energy_eV_per_cell_per_phi_to_n')
+        if not pairs:
+            return
         energies, gaps, counts, maps, map_pairs, errors = [], [], [], [], [], []
         for pair in pairs:
             phi = float(Fraction(*pair))
@@ -325,11 +330,6 @@ def run_weak(path, out):
         fit_max_abs_flux=response.max_abs_flux,
         derivative_half_span=response.half_span,
         derivative_min_points=response.min_points,
-    )
-    save_table(
-        out / 'coefficients.dat',
-        np.column_stack((np.arange(order + 1), coeff['tr_phi'], coeff['u_phi_eV'])),
-        'n charge_per_cell_per_phi_to_n energy_eV_per_cell_per_phi_to_n',
     )
     if boolean(cfg.get('plot', True), 'plot'):
         dpi = integer(cfg.get('dpi', 160), 'dpi', 1)

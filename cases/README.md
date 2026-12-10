@@ -1,17 +1,27 @@
-# Example models
+# Example systems
 
-Start with `python solver.py run cases/square/quick.toml` from the checkout root. Each continuum example has a `model.dat` Hamiltonian, a short `quick.toml` and a `paper.toml` for the full numerical settings. Both profiles use the same physical model. The case guides give the fluxes, meshes, basis cutoffs and available comparisons.
+These are the systems studied in the accompanying manuscript. Its citation will be added when the preprint is available. Continuum parameters and their literature sources are given in each model file.
 
-| Example | Band group and optional calculations |
+| Case | System |
 |---|---|
-| [Square](square/README.md) | Lowest band, one Wannier orbital and weak-field expansion |
-| [Triangular](triangular/README.md) | Lowest band, one Wannier orbital and weak-field expansion |
-| [Honeycomb](honeycomb/README.md) | Lowest pair, two Wannier orbitals and a mesh-convergence check at one-third flux |
-| [Kagome](kagome/README.md) | Lowest three bands and three Wannier orbitals |
-| [Twisted bilayer graphene, 1.05°](tbg/README.md) | Single-valley Dirac model with ten-orbital and clover descriptions of the same central pair |
-| [AA-tMoTe₂, 3.15°](mote2/README.md) | K-valley valence states, three Wannier orbitals and weak-field expansion |
-| [AA-tWSe₂, 3.15°](wse2/README.md) | K-valley valence states, Chern numbers and weak-field expansion |
-| [AA-tSnSe₂, 3.89°](snse2_aa/README.md) | Anisotropic M-valley conduction pair with two Wannier orbitals |
-| [AB-tSnSe₂, 3.89°](snse2_ab/README.md) | M-valley conduction pair with stacking-dependent tunneling and two Wannier orbitals |
+| [Square](square/full.toml) | Square scalar potential |
+| [Triangular](triangular/full.toml) | Triangular scalar potential |
+| [Honeycomb](honeycomb/full.toml) | Honeycomb scalar potential |
+| [Kagome](kagome/full.toml) | Kagome scalar potential |
+| [TBG](tbg/full.toml) | Twisted bilayer graphene, central flat bands |
+| [AA-tMoTe₂](mote2/full.toml) | Twisted MoTe₂, K-valley valence bands |
+| [AA-tWSe₂](wse2/full.toml) | Twisted WSe₂, K-valley valence bands |
+| [AA-tSnSe₂](snse2_aa/full.toml) | AA-stacked twisted SnSe₂, M-valley conduction bands |
+| [AB-tSnSe₂](snse2_ab/full.toml) | AB-stacked twisted SnSe₂, M-valley conduction bands |
+| [Anisotropic triangular](anisotropic_triangular/full.toml) | Triangular tight-binding model with inequivalent bond directions |
 
-For a tight-binding calculation directly from lattice hoppings, run `python solver.py triangular cases/anisotropic_triangular/quick.toml`. The input sets the along-chain and oblique hoppings for each model. [Anisotropic triangular tight binding](anisotropic_triangular/README.md)
+Run a continuum case with `python solver.py run cases/<case>/full.toml`. Use `compare` when the input includes a Wannier model. The TBG ten-band and clover models both select the same central pair. The square case also includes a short [quick input](square/quick.toml).
+
+Additional inputs are named by calculation. From the repository root, for example
+
+```sh
+python solver.py weak cases/square/weak.toml
+python tools/spin_spectra.py cases/mote2/spin.toml
+python tools/build_wannier.py cases/square/projection.toml
+python solver.py triangular cases/anisotropic_triangular/full.toml
+```

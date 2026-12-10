@@ -1,3 +1,10 @@
+# UTF-8. Each block uses the component order specified by the model author.
+# Matrix indices start at 1. Centers apply to kinetic matrix elements (units 1/Angstrom).
+# In perp_parallel the second axis follows a2. Cartesian uses laboratory x,y.
+# Weyl powers (m,n) are fully symmetrized; ordered words such as xy act right to left (1 = identity).
+# Kinetic coefficients use eV Angstrom^(m+n) and include the full Hermitian operator.
+# V(r) = sum_G V_G exp(+i G.r), G=g1*b1+g2*b2. Supply one of each conjugate pair.
+# The parser generates V_-G = V_G^dagger; G=0 must be Hermitian.
 # One scalar orbital. Wang and Vafek, Phys. Rev. B 108, 245109 (2023), square first shell. V0 = 3 Ea.
 # Independent blocks
 1

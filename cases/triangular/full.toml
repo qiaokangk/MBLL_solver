@@ -1,0 +1,78 @@
+name = "Triangular scalar potential"
+flavors = 1
+model_file = "model.dat"
+
+[lattice]
+a1_A = [8.660254037844386, 5.0]
+a2_A = [0.0, 10.0]
+
+[basis]
+mode = "scaled"
+n_levels = 48
+flux_scale = 48.0
+
+[solver]
+threads = 0
+max_dimension = 10000
+
+[plot]
+enabled = true
+dpi = 1000
+
+[zero_field_band]
+enabled = true
+cutoff = 6.0
+k_path = """Gamma 0.0 0.0
+M 0.5 0.0
+K 0.6666666666666666 0.3333333333333333
+Gamma 0.0 0.0
+"""
+n_k = 41
+n_bands = "all"
+plot_energy_window_eV = [-0.21335899872, 0.190499106]
+
+[band]
+enabled = true
+p = 1
+q = 3
+k_path = """Gamma 0.0 0.0
+M 0.5 0.0
+K 0.6666666666666666 0.3333333333333333
+Gamma 0.0 0.0
+"""
+n_k = 41
+n_bands = "all"
+plot_energy_window_eV = [-0.21335899872, 0.190499106]
+
+[spectrum]
+enabled = true
+flux_mode = "legacy"
+flux_min = 0.0
+flux_max = 1.0
+q_max = 100
+include_zero = true
+max_flux_step = 0.0025
+k_mesh = [36, 36]
+k_mesh_min = [1, 1]
+zero_field_cutoff = 6.0
+bands_per_cell = 1
+plot_energy_window_eV = [-0.21335899872, 0.190499106]
+
+[spectrum.ranges]
+enabled = true
+
+[spectrum.wannier]
+enabled = true
+density_reference = "bottom"
+
+[spectrum.gap_chern]
+enabled = true
+max_abs_chern = 5
+fill_alpha = 0.4
+fill_unassigned = false
+
+[comparison]
+enabled = true
+models = ["wannier/model.toml"]
+reference = "bottom"
+bands_per_cell = 1

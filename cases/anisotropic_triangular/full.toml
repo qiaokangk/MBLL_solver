@@ -1,0 +1,29 @@
+flux_file = "fluxes.dat"
+n_path = 100
+map_size = 96
+plot = true
+dpi = 300
+
+[[model]]
+name = "ab_like"
+t_perp = 1.0
+t_parallel = 0.4
+k_mesh = [24, 24]
+
+[[model]]
+name = "c3z"
+t_perp = 1.0
+t_parallel = 1.0
+k_mesh = [24, 24]
+
+[[model]]
+name = "mid_q1d"
+t_perp = 0.5
+t_parallel = 1.0
+k_mesh = [12, 96]
+
+[[model]]
+name = "aa_like"
+t_perp = -0.2
+t_parallel = 1.0
+k_mesh = [12, 96]

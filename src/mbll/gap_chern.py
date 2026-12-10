@@ -201,6 +201,17 @@ def label_channel(flux_pairs, edges_by_flux, references):
     return slices
 
 
+def common_gap_edges(edges_by_channel):
+    """Positive internal gaps of a direct sum and the occupied rank in each channel."""
+    edges = np.concatenate(edges_by_channel)
+    lower, upper = np.sort(edges[:, 1])[:-1], np.sort(edges[:, 0])[1:]
+    opened = upper > lower
+    lower, upper = lower[opened], upper[opened]
+    ranks = np.column_stack([np.searchsorted(block[:, 1], lower, side='right')
+                             for block in edges_by_channel])
+    return lower, upper, ranks
+
+
 def sum_channel_gaps(flux_pairs, channels, multiplicities, *, rank_limits=None, window=None):
     """Intersect independent channel gaps and add their occupied Chern numbers exactly."""
     mult = np.asarray(multiplicities, dtype=int)
@@ -212,12 +223,7 @@ def sum_channel_gaps(flux_pairs, channels, multiplicities, *, rank_limits=None, 
     start = 0
     for k, ((p, q), *blocks) in enumerate(zip(flux_pairs, *channels, strict=True)):
         p, q = int(p), int(q)
-        edges = np.concatenate([b.edges for b in blocks])
-        # At a common gap the number of completed intervals equals the number started.
-        lower, upper = np.sort(edges[:, 1])[:-1], np.sort(edges[:, 0])[1:]
-        opened = upper > lower
-        lower, upper = lower[opened], upper[opened]
-        counts = np.column_stack([np.searchsorted(b.edges[:, 1], lower, side='right') for b in blocks])
+        lower, upper, counts = common_gap_edges([b.edges for b in blocks])
         ranks = counts @ mult
         if rank_limits is not None:
             keep = ranks < rank_limits[k]

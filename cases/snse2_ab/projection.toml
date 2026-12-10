@@ -1,0 +1,7 @@
+case_input = "full.toml"
+projection = "kramers_pair"
+centers = [[0.0, 0.48]]
+mesh = 39
+plane_wave_cutoff = 5.5
+hopping_cutoff_a = 5.0
+width_a = [0.2, 0.24]

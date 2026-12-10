@@ -1,0 +1,8 @@
+# The layer character of the MM/MX/XM trials follows Qiu et al. (2023). https://doi.org/10.1103/PhysRevX.13.041026
+case_input = "full.toml"
+projection = "valence"
+centers = [[0.0, 0.0], [0.3333333333333333, 0.3333333333333333], [-0.3333333333333333, -0.3333333333333333]]
+mesh = 39
+plane_wave_cutoff = 6.0
+hopping_cutoff_a = 4.5
+width_a = 0.17

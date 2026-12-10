@@ -1,0 +1,6 @@
+case_input = "full.toml"
+projection = "scalar"
+centers = [[0, 0]]
+mesh = 39
+plane_wave_cutoff = 7.0
+hopping_cutoff_a = 6.0

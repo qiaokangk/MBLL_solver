@@ -1,0 +1,73 @@
+name = "Twisted homobilayer WSe2, 3.15 degrees, +K"
+flavors = 2
+model_file = "model.dat"
+
+[lattice]
+a1_A = [52.26249031810407, -30.173762853677598]
+a2_A = [52.26249031810407, 30.173762853677598]
+
+[basis]
+mode = "scaled"
+n_levels = 36
+flux_scale = 36.0
+
+[solver]
+threads = 0
+max_dimension = 10000
+
+[plot]
+enabled = true
+dpi = 1000
+
+[zero_field_band]
+enabled = true
+cutoff = 6.0
+k_path = """Gamma 0.0 0.0
+K 0.6666666666666666 0.3333333333333333
+M 0.5 0.5
+Gamma 0.0 0.0
+"""
+n_k = 100
+n_bands = "all"
+plot_energy_window_eV = [-0.05, 0.02]
+
+[band]
+enabled = true
+p = 1
+q = 3
+k_path = """Gamma 0.0 0.0
+K 0.6666666666666666 0.3333333333333333
+M 0.5 0.5
+Gamma 0.0 0.0
+"""
+n_k = 100
+n_bands = "all"
+plot_energy_window_eV = [-0.05, 0.02]
+
+[spectrum]
+enabled = true
+flux_mode = "legacy"
+flux_min = -1.0
+flux_max = 1.0
+q_max = 50
+include_zero = true
+max_flux_step = 0.005
+k_mesh = [24, 24]
+k_mesh_min = [1, 1]
+zero_field_cutoff = 6.0
+energy_window_eV = [-0.06, 0.02]
+plot_energy_window_eV = [-0.05, 0.02]
+
+[spectrum.ranges]
+enabled = true
+
+[spectrum.wannier]
+enabled = true
+density_reference = "top"
+electron_filling_axis = [-3, 0]
+
+[spectrum.gap_chern]
+enabled = true
+max_abs_chern = 5
+fill_alpha = 0.4
+fill_unassigned = false

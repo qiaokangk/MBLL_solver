@@ -1,6 +1,0 @@
-case_input = "paper.toml"  # Continuum input relative to this file.
-projection = "scalar"  # scalar, valence, kramers_pair or graphene for the corresponding case builder.
-centers = [[0.5, 0], [0, 0.5], [0.5, 0.5]]  # Trial sites in fractional primitive-cell coordinates.
-mesh = 39  # Odd primitive Bloch mesh, points on each axis.
-plane_wave_cutoff = 7.0  # Plane-wave radius in shortest reciprocal-vector units.
-hopping_cutoff_a = 6.0  # Straight-bond cutoff in units of |a1|.

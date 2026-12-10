@@ -107,6 +107,8 @@ def parameter_changes(previous_text, current_text):
                       if not active and not key.endswith('.enabled') else 'figures only')
         elif key.startswith('spectrum.wannier.electron_filling_axis['):
             effect = 'figures only'
+        elif key.startswith('spectrum.chern_loop.'):
+            effect = 'update determinant loops at the requested fluxes and full-zone meshes'
         elif key.startswith('spectrum.dos.'):
             effect = 'update the flux-scan DOS from sampled eigenvalues and optional zero-field residues'
         elif key.startswith(('spectrum.wannier.', 'spectrum.ranges.', 'spectrum.gap_chern.', 'spectrum.energy_window_eV')):
@@ -170,9 +172,7 @@ class Resume:
             if tomllib.loads(self.previous_text).get('model_file') == name:
                 archived = archived_input.parent/tomllib.loads(archived_input.read_text())['model_file']
                 if archived.is_file() and archived.read_bytes() != content.encode():
-                    self.changes.append(dict(parameter='model_file.sha256',
-                        previous=hashlib.sha256(archived.read_bytes()).hexdigest(),
-                        current=hashlib.sha256(content.encode()).hexdigest(),
+                    self.changes.append(dict(parameter='model_file', file=name,
                         effect='recalculate changed model blocks'))
         state = self.directory/'resume.json'
         self.state = json.loads(state.read_text()) if state.exists() else dict(schema=SCHEMA, tasks={})
@@ -186,8 +186,11 @@ class Resume:
         else:
             emit(f'Resume: {len(self.changes)} parameter changes')
             for change in self.changes:
-                emit(f'  {change["parameter"]}: {json.dumps(change["previous"])} -> '
-                     f'{json.dumps(change["current"])}; {change["effect"]}')
+                if 'file' in change:
+                    emit(f'  Model parameters changed in {change["file"]}')
+                else:
+                    emit(f'  {change["parameter"]}: {json.dumps(change["previous"])} -> '
+                         f'{json.dumps(change["current"])}; {change["effect"]}')
         if self.force:
             emit('Resume: --recompute requested, bypassing numerical checkpoints')
 

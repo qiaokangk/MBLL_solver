@@ -1,0 +1,66 @@
+name = "AA SnSe2 3.89 degrees, S31(b), valley 0"
+flavors = 4
+model_file = "model.dat"
+
+[lattice]
+a1_A = [48.61826398330158, -28.069767798291455]
+a2_A = [0.0, 56.13953559658291]
+
+[basis]
+mode = "scaled"
+n_levels = 36
+flux_scale = 36.0
+
+[solver]
+threads = 1
+max_dimension = 10000
+
+[plot]
+enabled = true
+dpi = 600
+
+[zero_field_band]
+enabled = true
+cutoff = 6.0
+k_path = """Gamma 0.0 0.0
+M 0.5 0.0
+K 0.3333333333333333 0.3333333333333333
+Gamma 0.0 0.0
+"""
+n_k = 101
+n_bands = 2
+plot_energy_window_eV = [-0.005, 0.2]
+
+[spectrum]
+enabled = true
+flux_mode = "legacy"
+flux_min = 0.0
+flux_max = 1.0
+q_max = 50
+include_zero = true
+max_flux_step = 0.005
+k_mesh = [12, 96]
+k_mesh_min = [1, 1]
+zero_field_cutoff = 6.0
+bands_per_cell = 2
+energy_window_eV = [-0.015, 0.23]
+plot_energy_window_eV = [-0.01, 0.15]
+
+[spectrum.ranges]
+enabled = true
+
+[spectrum.wannier]
+enabled = true
+density_reference = "bottom"
+
+[spectrum.gap_chern]
+enabled = true
+max_abs_chern = 5
+fill_alpha = 0.4
+fill_unassigned = false
+
+[comparison]
+enabled = true
+models = ["wannier/model.toml"]
+reference = "bottom"
+bands_per_cell = 2

@@ -193,7 +193,7 @@ def compute(profile, case, out, *, archive=None, orbital_spectrum=None):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('input', type=Path, help='Case spin_quick.toml or spin_paper.toml')
+    parser.add_argument('input', type=Path, help='Path to a spin input TOML')
     parser.add_argument('--out', type=Path)
     sources = parser.add_mutually_exclusive_group()
     sources.add_argument('--archive', type=Path, help='Redraw from the channel edges in spin.npz')

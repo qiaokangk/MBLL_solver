@@ -15,6 +15,7 @@ from .config import load_config, block_dimension
 from .band import run_band
 from .zero_field_band import run_zero_field_band
 from .spectrum import run_spectrum
+from .chern_loop import run_chern_loop
 from .spectrum_dos import run_spectrum_dos
 from .density import run_density
 from .perturbative_density import run_perturbative_density
@@ -85,6 +86,11 @@ def plan(config):
         if config.spectrum.dos is not None:
             jobs['spectrum_dos'] = dict(asdict(config.spectrum.dos), kernel='gaussian',
                 flux_count=len(config.spectrum.fluxes), normalization='per primitive cell')
+        if config.spectrum.chern_loop:
+            jobs['chern_loop'] = dict(mesh_domain='full (b1/q,b2)', points=[
+                dict(**asdict(pt), block_dimensions=[block_dimension(b.model, b.basis, pt.p, pt.q,
+                     config.spectrum.zero_field_cutoff) for b in config.external_flavors])
+                for pt in config.spectrum.chern_loop], selection=asdict(config.spectrum.selection))
     if config.lattice_plot is not None:
         jobs['lattice_plot'] = dict(p=config.lattice_plot.p, q=config.lattice_plot.q)
     if config.density is not None:
@@ -152,10 +158,10 @@ def run(config, *, recompute=False):
     exact_density = config.density if config.density is not None and config.density.needs_exact else None
     weak = config.density and config.density.perturbation
     uses_fock = any(task is not None and task.p for task in (config.band, exact_density)) or (
-        config.spectrum is not None and any(p for p, q in config.spectrum.fluxes))
+        config.spectrum is not None and (any(p for p, q in config.spectrum.fluxes)
+                                         or any(pt.p for pt in config.spectrum.chern_loop)))
     metadata = dict(status='running', started_utc=datetime.now(timezone.utc).isoformat(),
-                    input_path=str(config.source_path or config.input_path), input_sha256=hashlib.sha256(config.input_text.encode()).hexdigest(),
-                    source_sha256=resume.sources,
+                    input_path=(config.source_path or config.input_path).name,
                     python=sys.executable, python_version=sys.version, numpy=np.__version__, scipy=scipy.__version__,
                     units=dict(length='Angstrom', energy='eV'),
                     basis_type='fock' if uses_fock else 'plane_wave',
@@ -170,8 +176,7 @@ def run(config, *, recompute=False):
                     plan=plan(config), results={}, outputs=[], resume_schema=SCHEMA,
                     parameter_changes=resume.changes, resume_events=resume.events)
     if config.model_source is not None:
-        filename, content = config.model_source
-        metadata['model_file'] = dict(name=filename, sha256=hashlib.sha256(content.encode()).hexdigest())
+        metadata['model_file'] = dict(name=config.model_source[0])
     started = time.perf_counter()
     paths = []
     with (data_dir/'run.log').open('w', encoding='utf-8', buffering=1) as log:
@@ -233,6 +238,8 @@ def run(config, *, recompute=False):
                                              (weak.task_name if weak else 'density_perturbation', weak, run_perturbative_density),
                                              ('dos', config.dos, run_perturbative_dos),
                                              ('spectrum', config.spectrum, run_spectrum),
+                                             ('chern_loop', config.spectrum if config.spectrum and
+                                              config.spectrum.chern_loop else None, run_chern_loop),
                                              ('spectrum_dos', config.spectrum and config.spectrum.dos, run_spectrum_dos)):
                     if task is not None:
                         outputs, info = execute(config, emit, resume=resume)

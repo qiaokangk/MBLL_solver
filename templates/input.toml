@@ -144,6 +144,17 @@ fill_alpha = 0.4  # Opacity 0 to 1, default 0.65.
 # gap_threshold_eV = 0.0  # Legacy width field. Positive gaps retained.
 fill_unassigned = false  # Legacy boolean, unassigned gaps have no color. Default false.
 
+[spectrum.chern_loop]
+enabled = false  # Default false. Compute determinant-loop Chern numbers for positive internal gaps.
+# points = [{p=1, q=3, nk1=12, nk2=18}, {p=-1, q=4, nk1=16, nk2=20}]
+# Required when enabled. Each unique reduced p/q has q > 0. Use 0/1 for plane waves.
+# nk1 and nk2 are actual counts (integers >= 2) along b1/q and b2 on the full torus.
+# Uses spectrum.n_bands or bands_per_cell. A point outside the spectrum scan has no scan label.
+# C_occ is the occupied Chern number. C_loop uses the gap map's signed electron reference.
+# At nonzero flux C_loop = C_occ - reference_bands/p. At zero field a top reference uses
+# the complete empty manifold. A zero-field neutrality count alone leaves C_loop undefined.
+# Singular links give NaN. Check convergence by increasing both mesh counts.
+
 [spectrum.dos]
 enabled = false  # Default false. Enable this task or subtask.
 eta_eV = 0.008  # Required Gaussian HWHM, positive eV.

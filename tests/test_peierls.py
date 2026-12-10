@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def projected_block(shifts, hopping, centers, p, q, uv, magnetic_cell=(0, 0)):
-    """Apply the real-space hopping to Eq. (49) at one bra cell, using archive coordinates."""
+    """Project real-space hopping onto magnetic Bloch states at one bra cell."""
     n = len(centers)
     block = np.zeros((q * n, q * n), dtype=complex)
     link, alpha, beta = np.nonzero(hopping)

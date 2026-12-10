@@ -1,4 +1,4 @@
-# One scalar component. Appendix D, honeycomb potential V1 = 10 Ea.
+# One scalar component. honeycomb potential V1 = 10 Ea.
 # Independent blocks
 1
 # frame ordering n_centers n_kinetic n_Fourier

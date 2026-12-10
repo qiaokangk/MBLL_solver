@@ -29,10 +29,10 @@ class BasisConfig:
             return self.selected_levels[p, q]
         return scaled_basis_size(p, q, minimum=self.n_levels, flux_scale=self.flux_scale)
 
-    def prepare(self, model, fluxes, dimension_limit=10000):
+    def prepare(self, model, fluxes, dimension_limit=10000, *, calibrated_signs=()):
         for sign in (-1, 1):
             members = [(p, q) for p, q in fluxes if p*sign > 0]
-            if not members or (self.boundary_filter is None and self.energy_window is None):
+            if sign in calibrated_signs or not members or (self.boundary_filter is None and self.energy_window is None):
                 continue
             p, q = max(members, key=lambda flux: abs(flux[0]/flux[1]))
             geometry = LLGeometry(model.a1, model.a2, p, q)
@@ -120,6 +120,14 @@ class GapChern:
 
 
 @dataclass(frozen=True)
+class LoopPoint:
+    p: int
+    q: int
+    nk1: int
+    nk2: int
+
+
+@dataclass(frozen=True)
 class SpectrumDOSPerturbation:
     order: int
     cutoff: float
@@ -156,6 +164,7 @@ class SpectrumTask:
     flux_mode: str = 'legacy'
     mesh_overrides: tuple = ()
     electron_filling_axis: tuple[float, float] | None = None
+    chern_loop: tuple[LoopPoint, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -519,11 +528,32 @@ def _spectrum_dos(table, selection, blocks, zero_cutoff, mesh):
     return SpectrumDOS(eta, step, bounds, settings)
 
 
+def _loop_points(table):
+    if table is None:
+        return ()
+    location = 'spectrum.chern_loop'
+    keys(table, ('enabled', 'points'), location)
+    entries = table.get('points')
+    if not isinstance(entries, list) or not entries:
+        raise ValueError(f'{location}.points requires a nonempty list of tables')
+    points = []
+    seen = set()
+    for entry in entries:
+        keys(entry, ('p', 'q', 'nk1', 'nk2'), location+'.points')
+        flux = validate_flux(entry.get('p'), entry.get('q'))
+        if flux in seen:
+            raise ValueError(f'Duplicate loop flux {flux[0]}/{flux[1]}')
+        seen.add(flux)
+        points.append(LoopPoint(*flux, integer(entry.get('nk1'), location+'.nk1', 2),
+                                integer(entry.get('nk2'), location+'.nk2', 2)))
+    return tuple(points)
+
+
 def _spectrum(table, blocks, extra_fluxes=(), dimension_limit=10000):
     keys(table, ('enabled', 'fluxes', 'flux_min', 'flux_max', 'q_max', 'include_zero',
                  'max_flux_step', 'flux_mode', 'mesh_override', 'k_mesh', 'k_mesh_min', 'zero_field_cutoff',
                  'n_bands', 'bands_per_cell', 'energy_window_eV', 'plot_energy_window_eV',
-                 'wannier', 'ranges', 'gap_chern', 'dos'), 'spectrum')
+                 'wannier', 'ranges', 'gap_chern', 'chern_loop', 'dos'), 'spectrum')
     mode = table.get('flux_mode', 'explicit' if 'fluxes' in table else 'legacy')
     if mode not in ('legacy', 'complete', 'explicit') or (mode == 'explicit') != ('fluxes' in table):
         raise ValueError('Use legacy/complete with interval bounds or explicit with fluxes')
@@ -541,16 +571,31 @@ def _spectrum(table, blocks, extra_fluxes=(), dimension_limit=10000):
     mesh = int_pair(table.get('k_mesh', [4, 4]), 'k_mesh', 1)
     mesh_min = int_pair(table.get('k_mesh_min', [1, 1]), 'k_mesh_min', 1)
     zero_cutoff = None
-    if any(p == 0 for p, q in fluxes):
+    loop = _loop_points(_active(table, 'chern_loop'))
+    loop_fluxes = [(point.p, point.q) for point in loop]
+    if any(p == 0 for p, q in (*fluxes, *loop_fluxes)):
         zero_cutoff = plane_wave_cutoff(table.get('zero_field_cutoff', 6.), 'zero_field_cutoff')
     candidate_count = len(fluxes)
+    primary = [*fluxes, *extra_fluxes]
+    primary_set = set(primary)
+    additional = [f for f in loop_fluxes if f not in primary_set]
     for block in blocks:
-        block.basis.prepare(block.model, [*fluxes, *extra_fluxes], dimension_limit)
+        block.basis.prepare(block.model, primary, dimension_limit)
+        if additional:
+            # Off-scan checks share the scan's component offsets at each calibrated field sign.
+            signs = {int(np.sign(p)) for p, q in primary if p}
+            block.basis.prepare(block.model, additional, dimension_limit, calibrated_signs=signs)
     dimensions = {(p, q): max(block_dimension(b.model, b.basis, p, q, zero_cutoff) for b in blocks)
                   for p, q in fluxes}
     max_step = number(table['max_flux_step'], 'spectrum.max_flux_step', positive=True) if 'max_flux_step' in table else None
     fluxes = thin_fluxes(fluxes, [dimensions[pair] for pair in fluxes], max_step)
     selection = _selection(table, spectrum=True)
+    for p, q in loop_fluxes:
+        sizes = [block_dimension(b.model, b.basis, p, q, zero_cutoff) for b in blocks]
+        if max(sizes) > dimension_limit:
+            raise ValueError(f'Loop flux {p}/{q} exceeds solver.max_dimension={dimension_limit}')
+        if selection.n_bands is not None and selection.n_bands > sum(sizes):
+            raise ValueError(f'Loop flux {p}/{q} has fewer than spectrum.n_bands states')
     ranges = _active(table, 'ranges')
     if ranges is not None:
         keys(ranges, ('enabled',), 'spectrum.ranges')
@@ -613,7 +658,7 @@ def _spectrum(table, blocks, extra_fluxes=(), dimension_limit=10000):
                         candidate_count, tuple(dimensions[pair] for pair in fluxes), reference, density_plot,
                         gap_chern, _spectrum_dos(_active(table, 'dos'), selection, blocks,
                                                 table.get('zero_field_cutoff', 6.), mesh), mode, tuple(overrides),
-                        electron_filling_axis=electron_axis)
+                        electron_filling_axis=electron_axis, chern_loop=loop)
 
 
 def load_config(path, *, input_text=None):
