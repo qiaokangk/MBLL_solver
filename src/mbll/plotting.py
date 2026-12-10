@@ -253,7 +253,7 @@ def plot_spectrum(config, task, data, *, omit_gap_labels=()):
     if task.ranges and len(data['band_ranges']):
         fig, ax, _ = _range_figure()
         draw_spectrum_ranges(ax, config, task, data)
-        paths.extend(_save(config, fig, 'spectrum_ranges'))
+        paths.extend(_save(config, fig, 'hofstadter_bands'))
     if task.gap_chern is not None:
         paths.extend(_gap_chern_map(config, task, data, omit_labels=omit_gap_labels))
     if task.gap_threshold is not None:

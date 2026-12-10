@@ -142,6 +142,8 @@ def run_spectrum(config, emit=print, *, resume=None):
         jobs.append((p, q, shape, points, signatures))
     grid_count = len(jobs)*len(config.external_flavors)
     if resume is not None:
+        if task.ranges:
+            resume.rename_range_exports()
         resume.prepare('spectrum', [s for job in jobs for s in job[-1]], emit)
     view_settings = asdict(task)
     view_settings.pop('dos')  # Independent postprocessing of this export.
@@ -302,11 +304,11 @@ def run_spectrum(config, emit=print, *, resume=None):
                         np.column_stack([packed[key] for key in columns]),
                         'k = k1*b1/q + k2*b2/q; Gamma-centered reduced mesh\ncolumns: '+' '.join(columns))]
     if task.ranges:
-        paths.append(save_table(directory/'data'/'spectrum_ranges.dat', packed['band_ranges'],
+        paths.append(save_table(directory/'data'/'hofstadter_bands.dat', packed['band_ranges'],
                      'sampled k-mesh extrema; band = zero-based global sorted rank\n'
                      'columns: '+' '.join(info['band_range_columns'])))
         if multiple:
-            paths.append(save_table(directory/'data'/'spectrum_external_ranges.dat', packed['external_band_ranges'],
+            paths.append(save_table(directory/'data'/'hofstadter_bands_by_flavor.dat', packed['external_band_ranges'],
                          'columns: '+' '.join(info['external_band_range_columns'])))
     if chern is not None:
         # Keep the text export's scalar columns stable. The NPZ also retains per-channel ranks and labels.

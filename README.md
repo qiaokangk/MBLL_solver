@@ -10,7 +10,7 @@ Use Python 3.11 or newer with NumPy ≥1.24, SciPy ≥1.10, Matplotlib ≥3.7, t
 python solver.py run cases/square/quick.toml
 ```
 
-Open `cases/square/out/quick/figure/spectrum.png` to see the lowest band split into magnetic subbands at five fluxes, including zero. The adjacent `data/spectrum_ranges.dat` gives the signed flux numerator, denominator, zero-based band rank and sampled lower and upper energies in eV. The momentum-resolved energies are in `data/spectrum.npz`.
+Open `cases/square/out/quick/figure/spectrum.png` to see the sampled energies at five fluxes, including zero. In the same folder, `hofstadter_bands.png` shows the span of each subband from its lowest to highest sampled energy. The band edges are in `data/hofstadter_bands.dat` and the momentum-resolved energies are in `data/spectrum.npz`, both under `cases/square/out/quick/`.
 
 ## Supply your own continuum model
 

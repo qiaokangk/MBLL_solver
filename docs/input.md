@@ -56,4 +56,6 @@ The derivative response is proportional to −u″(φ) and the symmetric respons
 
 ## Output directories
 
+With `[spectrum.ranges]` enabled, `data/hofstadter_bands.dat` lists the flux numerator and denominator, zero-based band rank, and minimum and maximum sampled energies in eV. For multiple independent external flavors, `data/hofstadter_bands_by_flavor.dat` gives the edges by flavor and local band rank. The corresponding arrays in `data/spectrum.npz` are `band_ranges` and `external_band_ranges`. With plotting enabled, `figure/spectrum.png` shows the individual energies and `figure/hofstadter_bands.png` shows the intervals when requested. Both plots are also written as PDFs.
+
 For `python solver.py run` and `python solver.py compare`, `data/run.json` records the input and source hashes, schedule, basis and cache activity. `data/input.used.toml` resolves to an immutable continuum snapshot with its own `model.dat` and original TOML. Keep the case's Wannier files for TB comparisons. Figures live in `figure/` and matched spectra in `comparison/`. A rerun of the same calculation reuses compatible checkpoints. `--recompute` bypasses the numerical cache. Concurrent runs should use distinct output directories.

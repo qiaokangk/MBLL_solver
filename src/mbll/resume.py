@@ -306,6 +306,24 @@ class Resume:
                            external_flavors=[(b.label, b.color) for b in self.config.external_flavors],
                            sources={f: self.sources.get('src/'+f) for f in files}))
 
+    def rename_range_exports(self):
+        """Move previous, solver-owned band-edge files when their new names are free."""
+        names = {'data/spectrum_ranges.dat': 'data/hofstadter_bands.dat'}
+        if len(self.config.external_flavors) > 1:
+            names['data/spectrum_external_ranges.dat'] = 'data/hofstadter_bands_by_flavor.dat'
+        if self.config.plot.enabled:
+            for ext in ('png', 'pdf'):
+                names[f'figure/spectrum_ranges.{ext}'] = f'figure/hofstadter_bands.{ext}'
+        old_outputs = names.keys() & self.state['tasks'].get('spectrum', {}).get('outputs', ())
+        if not old_outputs:
+            return
+        for old in old_outputs:
+            source, target = self.directory.parent / old, self.directory.parent / names[old]
+            if (source.is_file() and not source.is_symlink()
+                    and not target.exists() and not target.is_symlink()):
+                source.rename(target)
+        self.begin_view('spectrum')
+
     def previous_view(self, name, signature):
         state = self.state['tasks'].get(name)
         if (not self.force and state is not None and state['signature'] == signature and
