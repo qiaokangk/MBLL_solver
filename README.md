@@ -79,4 +79,11 @@ python solver.py compare cases/square/quick.toml
 python solver.py weak templates/weak.toml
 ```
 
+## Citation
+
+If you use the Wannier–Peierls comparison (`compare`) or the anisotropic triangular tight-binding example, please cite both the paper and the software used to compute the magnetic subbands.
+
+- Hao Shi, Tianyu Qiao, Wangqian Miao, Jin-Tao Jin, Quansheng Wu, and Xi Dai, *Gauge-covariant magnetic Bloch sums for general multiorbital Hofstadter models* (2026). [arXiv:2609.05646](https://arxiv.org/abs/2609.05646) · [BibTeX](https://github.com/hshiai/hofstadter_tb#citation)
+- *Hofstadter TB* (software). [hshiai/hofstadter_tb](https://github.com/hshiai/hofstadter_tb)
+
 [License and credits](LICENSE.md)
