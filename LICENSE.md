@@ -1,14 +1,16 @@
 # MBLL_solver licensing
 
-The MBLL_solver contributors license their original solvers, input readers, plotting routines and associated documentation under the MIT License below. This grant applies to recipients of the private repository.
+The MBLL_solver contributors license their original solvers, input readers, plotting routines and associated documentation under the MIT License below.
 
-The authors of `hshiai/hofstadter_tb` have authorized distribution of their embedded `model.py`, `wannier90_io.py` and `magnetic.py` in `src/mbll/tb/` as part of MBLL_solver. Their implementation has separate reuse terms. [Upstream tight-binding solver](https://github.com/hshiai/hofstadter_tb)
+The authors of [Hofstadter TB](https://github.com/hshiai/hofstadter_tb) have authorized public distribution of `model.py`, `wannier90_io.py` and `magnetic.py` in `src/mbll/tb/` as part of MBLL_solver. The [upstream MIT license](https://github.com/hshiai/hofstadter_tb/blob/main/LICENSE) and copyright notice are reproduced below.
 
-The supplied Wannier hopping and position data, separately sourced projection and construction code, Peierls checks and anisotropic triangular TB example are subject to their respective rights holders’ terms. Public redistribution of these materials is pending confirmation. Model parameter sources are cited in the inputs.
+The respective rights holders have authorized public distribution of the Wannier hopping and position data, separately sourced projection and construction code, Peierls checks and anisotropic triangular tight-binding example as part of MBLL_solver. Their terms govern further reuse of these materials. The inputs cite the sources of the model parameters.
 
 ## MIT License
 
 Copyright (c) 2026 MBLL_solver contributors
+
+Copyright (c) 2026 hofstadter_tb contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
