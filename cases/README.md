@@ -1,6 +1,6 @@
 # Example systems
 
-These are the systems studied in the accompanying manuscript. Its citation will be added when the preprint is available. Continuum parameters and their literature sources are given in each model file.
+These examples cover the systems studied in [Qiao, Shi, and Dai (2026)](https://arxiv.org/abs/2612.17679). Continuum parameters and their literature sources are given in each model file.
 
 | Case | System |
 |---|---|

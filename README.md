@@ -81,7 +81,11 @@ python solver.py weak templates/weak.toml
 
 ## Citation
 
-If you use the Wannier–Peierls comparison (`compare`) or the anisotropic triangular tight-binding example, please cite both the paper and the software used to compute the magnetic subbands.
+If you use the MBLL solver in your research, please cite the following paper.
+
+- Tianyu Qiao, Hao Shi, and Xi Dai, *Hofstadter solver for general continuum models: Applications to scalar and moiré lattices* (2026). [arXiv:2612.17679](https://arxiv.org/abs/2612.17679) · [BibTeX](https://arxiv.org/bibtex/2612.17679)
+
+For the Wannier–Peierls comparison (`compare`) or the anisotropic triangular tight-binding example, please also cite the Hofstadter TB paper and software.
 
 - Hao Shi, Tianyu Qiao, Wangqian Miao, Jin-Tao Jin, Quansheng Wu, and Xi Dai, *Gauge-covariant magnetic Bloch sums for general multiorbital Hofstadter models* (2026). [arXiv:2609.05646](https://arxiv.org/abs/2609.05646) · [BibTeX](https://github.com/hshiai/hofstadter_tb#citation)
 - *Hofstadter TB* (software). [hshiai/hofstadter_tb](https://github.com/hshiai/hofstadter_tb)
